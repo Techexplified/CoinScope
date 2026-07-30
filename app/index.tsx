@@ -5,7 +5,6 @@ import React from "react";
 import {
   Alert,
   Dimensions,
-  Image,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -14,6 +13,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import BottomTabBar from "./components/BottomTabBar";
+import { setPendingImage } from "../lib/pendingImage";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -212,15 +213,18 @@ export default function Index() {
       mediaTypes: ["images"],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.8,
+      quality: 0.7,
+      base64: true,
     });
 
     if (!result.canceled && result.assets?.length) {
-      const imageUri = result.assets[0].uri;
-      // TODO: send `imageUri` to your coin-recognition/valuation pipeline,
-      // then navigate to the results screen once it exists, e.g.:
-      // router.push({ pathname: "/scan-result", params: { imageUri } });
-      console.log("Captured coin photo:", imageUri);
+      const asset = result.assets[0];
+      setPendingImage({
+        uri: asset.uri,
+        base64: asset.base64 ?? null,
+        mimeType: asset.mimeType ?? "image/jpeg",
+      });
+      router.push("/scan-result");
     }
   };
 
@@ -238,15 +242,18 @@ export default function Index() {
       mediaTypes: ["images"],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.8,
+      quality: 0.7,
+      base64: true,
     });
 
     if (!result.canceled && result.assets?.length) {
-      const imageUri = result.assets[0].uri;
-      // TODO: send `imageUri` to your coin-recognition/valuation pipeline,
-      // then navigate to the results screen once it exists, e.g.:
-      // router.push({ pathname: "/scan-result", params: { imageUri } });
-      console.log("Selected coin photo from gallery:", imageUri);
+      const asset = result.assets[0];
+      setPendingImage({
+        uri: asset.uri,
+        base64: asset.base64 ?? null,
+        mimeType: asset.mimeType ?? "image/jpeg",
+      });
+      router.push("/scan-result");
     }
   };
 
@@ -476,51 +483,9 @@ export default function Index() {
         <View style={{ height: 24 }} />
       </ScrollView>
 
-      {/* Bottom tab bar (visual only — wire up with expo-router tabs) */}
-      <View style={styles.tabBar}>
-        <TabBarItem icon="home" label="Home" active />
-        <TabBarItem icon="layers-outline" label="Collection" />
-        <TabBarCenterItem icon="camera" label="Scan" />
-        <TabBarItem icon="compass-outline" label="Explore" />
-        <TabBarItem icon="person-outline" label="Profile" />
-      </View>
+      {/* Bottom tab bar */}
+      <BottomTabBar active="home" />
     </SafeAreaView>
-  );
-}
-
-function TabBarItem({
-  icon,
-  label,
-  active,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  active?: boolean;
-}) {
-  return (
-    <TouchableOpacity style={styles.tabItem} activeOpacity={0.7}>
-      <Ionicons name={icon} size={22} color={active ? "#C9963B" : "#9A9A9A"} />
-      <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-}
-
-function TabBarCenterItem({
-  icon,
-  label,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-}) {
-  return (
-    <TouchableOpacity style={styles.tabItem} activeOpacity={0.7}>
-      <View style={styles.tabCenterCircle}>
-        <Ionicons name={icon} size={22} color="#FFFFFF" />
-      </View>
-      <Text style={[styles.tabLabel, styles.tabLabelActive]}>{label}</Text>
-    </TouchableOpacity>
   );
 }
 
@@ -934,41 +899,5 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#9A9A9A",
     marginTop: 2,
-  },
-
-  // Tab bar
-  tabBar: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "flex-start",
-    paddingTop: 10,
-    paddingBottom: 18,
-    backgroundColor: "#FFFFFF",
-    borderTopWidth: 1,
-    borderTopColor: "#F0F0F0",
-  },
-  tabItem: {
-    alignItems: "center",
-    minWidth: 56,
-  },
-  tabLabel: {
-    fontSize: 10,
-    color: "#9A9A9A",
-    marginTop: 4,
-  },
-  tabLabelActive: {
-    color: "#C9963B",
-    fontWeight: "600",
-  },
-  tabCenterCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#C9963B",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: -22,
-    borderWidth: 4,
-    borderColor: "#FFFFFF",
   },
 });
