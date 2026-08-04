@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import React from "react";
+import React, { useCallback, useState } from "react";
 import {
   Alert,
   Dimensions,
+  Image,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -15,54 +16,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import BottomTabBar from "./components/BottomTabBar";
 import { setPendingImage } from "../lib/pendingImage";
+import { getScanHistory, ScanRecord } from "../lib/scanHistory";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 // ---------- Mock data (swap these out for real API/scan results later) ----------
-
-type RecentScan = {
-  id: string;
-  name: string;
-  origin: string;
-  year: string;
-  priceRange: string;
-  bg: string;
-};
-
-const RECENT_SCANS: RecentScan[] = [
-  {
-    id: "1",
-    name: "1 Rupee",
-    origin: "India",
-    year: "1985",
-    priceRange: "₹350 – ₹1,200",
-    bg: "#EDEDED",
-  },
-  {
-    id: "2",
-    name: "One Penny",
-    origin: "UK",
-    year: "1967",
-    priceRange: "₹150 – ₹450",
-    bg: "#E7D3C2",
-  },
-  {
-    id: "3",
-    name: "Quarter Dollar",
-    origin: "USA",
-    year: "1976",
-    priceRange: "₹200 – ₹600",
-    bg: "#E3E3E3",
-  },
-  {
-    id: "4",
-    name: "10 Centimes",
-    origin: "France",
-    year: "1992",
-    priceRange: "₹120 – ₹300",
-    bg: "#E9C77B",
-  },
-];
 
 type TrendingCoin = {
   id: string;
@@ -134,6 +92,12 @@ const QUICK_ACTIONS = [
   },
 ] as const;
 
+function formatPriceRange(symbol: string, low: number, high: number) {
+  const fmt = (n: number) =>
+    `${symbol}${Math.round(n).toLocaleString("en-IN")}`;
+  return `${fmt(low)} – ${fmt(high)}`;
+}
+
 // ---------- Small building blocks ----------
 
 function CoinPlaceholder({
@@ -198,6 +162,30 @@ function SectionHeader({
 
 export default function Index() {
   const router = useRouter();
+  const [fullHistory, setFullHistory] = useState<ScanRecord[]>([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const recentScans = fullHistory.slice(0, 6);
+
+  // Refresh Recent Scans every time Home comes back into focus (e.g. after
+  // returning from a scan) rather than only once on mount.
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
+      getScanHistory()
+        .then((history) => {
+          if (isActive) {
+            setFullHistory(history);
+            setHistoryLoaded(true);
+          }
+        })
+        .catch(() => {
+          if (isActive) setHistoryLoaded(true);
+        });
+      return () => {
+        isActive = false;
+      };
+    }, []),
+  );
 
   const handleScanPress = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -377,34 +365,69 @@ export default function Index() {
         </View>
 
         {/* Recent Scans */}
-        <SectionHeader title="Recent Scans" />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.horizontalListContent}
-        >
-          {RECENT_SCANS.map((coin) => (
-            <TouchableOpacity
-              key={coin.id}
-              style={styles.recentCard}
-              activeOpacity={0.8}
-            >
-              <View style={styles.recentCardMenu}>
-                <Ionicons name="ellipsis-vertical" size={14} color="#B0B0B0" />
-              </View>
-              <CoinPlaceholder size={64} bg={coin.bg} />
-              <Text style={styles.recentCardTitle} numberOfLines={1}>
-                {coin.name}
-              </Text>
-              <Text style={styles.recentCardSubtitle} numberOfLines={1}>
-                {coin.origin} • {coin.year}
-              </Text>
-              <Text style={styles.recentCardPrice} numberOfLines={1}>
-                {coin.priceRange}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <SectionHeader
+          title="Recent Scans"
+          onViewAll={() => router.push("/recent-scans")}
+        />
+        {recentScans.length === 0 ? (
+          <View style={styles.emptyRecentCard}>
+            <Ionicons name="scan-outline" size={22} color="#C9963B" />
+            <Text style={styles.emptyRecentText}>
+              {historyLoaded
+                ? "No scans yet. Scan or upload a coin to get started."
+                : "Loading your scans…"}
+            </Text>
+          </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.horizontalListContent}
+          >
+            {recentScans.map((record) => (
+              <TouchableOpacity
+                key={record.id}
+                style={styles.recentCard}
+                activeOpacity={0.8}
+                onPress={() =>
+                  router.push({
+                    pathname: "/scan-result",
+                    params: { recordId: record.id },
+                  })
+                }
+              >
+                <View style={styles.recentCardMenu}>
+                  <Ionicons
+                    name="ellipsis-vertical"
+                    size={14}
+                    color="#B0B0B0"
+                  />
+                </View>
+                {record.imageUri ? (
+                  <Image
+                    source={{ uri: record.imageUri }}
+                    style={styles.recentCardImage}
+                  />
+                ) : (
+                  <CoinPlaceholder size={64} bg="#EDEDED" />
+                )}
+                <Text style={styles.recentCardTitle} numberOfLines={1}>
+                  {record.analysis.name}
+                </Text>
+                <Text style={styles.recentCardSubtitle} numberOfLines={1}>
+                  {record.analysis.country} • {record.analysis.year}
+                </Text>
+                <Text style={styles.recentCardPrice} numberOfLines={1}>
+                  {formatPriceRange(
+                    record.analysis.currencySymbol,
+                    record.analysis.estimatedValueLow,
+                    record.analysis.estimatedValueHigh,
+                  )}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
 
         {/* My Collection banner */}
         <TouchableOpacity style={styles.collectionBanner} activeOpacity={0.85}>
@@ -786,6 +809,29 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 8,
     right: 8,
+  },
+  recentCardImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    marginBottom: 8,
+    alignSelf: "center",
+    backgroundColor: "#EDEDED",
+  },
+  emptyRecentCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "#FAFAFA",
+    borderRadius: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+  },
+  emptyRecentText: {
+    flex: 1,
+    fontSize: 12.5,
+    color: "#8A8A8A",
+    lineHeight: 18,
   },
   coinPlaceholder: {
     alignItems: "center",

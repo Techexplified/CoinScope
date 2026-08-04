@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import BottomTabBar from "./components/BottomTabBar";
 import { consumePendingImage, PendingImage } from "../lib/pendingImage";
 import { analyzeCoinImage, CoinAnalysis } from "../lib/openrouter";
+import { getScanRecordById, saveScanRecord } from "../lib/scanHistory";
 
 type ScreenState =
   | { phase: "loading" }
@@ -45,6 +46,7 @@ function formatMoney(symbol: string, amount: number) {
 
 export default function ScanResult() {
   const router = useRouter();
+  const { recordId } = useLocalSearchParams<{ recordId?: string }>();
   const [image, setImage] = useState<PendingImage | null>(null);
   const [state, setState] = useState<ScreenState>({ phase: "loading" });
   const [isFavorite, setIsFavorite] = useState(false);
@@ -65,9 +67,15 @@ export default function ScanResult() {
     const dataUrl = `data:${img.mimeType};base64,${img.base64}`;
 
     analyzeCoinImage(dataUrl)
-      .then((analysis) => {
+      .then(async (analysis) => {
         setSelectedStars(CONDITION_STARS[analysis.condition] ?? 3);
         setState({ phase: "ready", analysis });
+        // Save to history so it shows up under Recent Scans on Home.
+        try {
+          await saveScanRecord({ imageUri: img.uri, analysis });
+        } catch (err) {
+          console.warn("Failed to save scan to history:", err);
+        }
       })
       .catch((error: unknown) => {
         setState({
@@ -79,6 +87,36 @@ export default function ScanResult() {
   };
 
   useEffect(() => {
+    // Viewing a previously-saved scan from Recent Scans — no API call needed.
+    if (recordId) {
+      getScanRecordById(recordId)
+        .then((record) => {
+          if (!record) {
+            setState({
+              phase: "error",
+              message:
+                "This scan could not be found. It may have been deleted.",
+            });
+            return;
+          }
+          setImage({
+            uri: record.imageUri,
+            base64: null,
+            mimeType: "image/jpeg",
+          });
+          setSelectedStars(CONDITION_STARS[record.analysis.condition] ?? 3);
+          setState({ phase: "ready", analysis: record.analysis });
+        })
+        .catch(() => {
+          setState({
+            phase: "error",
+            message: "Something went wrong loading this scan.",
+          });
+        });
+      return;
+    }
+
+    // Fresh scan just captured on Home — analyze it now.
     const pending = consumePendingImage();
     setImage(pending);
 
@@ -92,7 +130,7 @@ export default function ScanResult() {
     }
 
     runAnalysis(pending);
-  }, []);
+  }, [recordId]);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -144,7 +182,7 @@ export default function ScanResult() {
           <Text style={styles.loadingTitle}>Could not analyze this coin</Text>
           <Text style={styles.errorMessage}>{state.message}</Text>
           <View style={styles.errorButtonsRow}>
-            {image && (
+            {image?.base64 && (
               <TouchableOpacity
                 style={styles.retryButton}
                 onPress={() => runAnalysis(image)}
