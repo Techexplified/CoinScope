@@ -15,7 +15,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import BottomTabBar from "./components/BottomTabBar";
 import { consumePendingImage, PendingImage } from "../lib/pendingImage";
 import { analyzeCoinImage, CoinAnalysis } from "../lib/openrouter";
-import { getScanRecordById, saveScanRecord } from "../lib/scanHistory";
+import {
+  getScanRecordById,
+  saveScanRecord,
+  ScanRecord,
+} from "../lib/scanHistory";
+import {
+  addToCollection,
+  removeFromCollection,
+  getCollection,
+} from "../lib/collection";
 
 type ScreenState =
   | { phase: "loading" }
@@ -52,6 +61,27 @@ export default function ScanResult() {
   const [isFavorite, setIsFavorite] = useState(false);
   const [selectedStars, setSelectedStars] = useState<number | null>(null);
 
+  // Collection tracking
+  const [currentRecord, setCurrentRecord] = useState<ScanRecord | null>(null);
+  const [isInCollection, setIsInCollection] = useState(false);
+
+  const checkCollectionStatus = async (record: ScanRecord) => {
+    const coll = await getCollection();
+    setIsInCollection(coll.some((item) => item.id === record.id));
+  };
+
+  const handleToggleCollection = async () => {
+    if (!currentRecord) return;
+
+    if (isInCollection) {
+      await removeFromCollection(currentRecord.id);
+      setIsInCollection(false);
+    } else {
+      await addToCollection(currentRecord);
+      setIsInCollection(true);
+    }
+  };
+
   const runAnalysis = (img: PendingImage) => {
     setState({ phase: "loading" });
 
@@ -70,9 +100,18 @@ export default function ScanResult() {
       .then(async (analysis) => {
         setSelectedStars(CONDITION_STARS[analysis.condition] ?? 3);
         setState({ phase: "ready", analysis });
-        // Save to history so it shows up under Recent Scans on Home.
+
+        // Save to history and keep track of record
         try {
-          await saveScanRecord({ imageUri: img.uri, analysis });
+          const saved = await saveScanRecord({ imageUri: img.uri, analysis });
+          const recordToUse = saved || {
+            id: Date.now().toString(),
+            imageUri: img.uri,
+            analysis,
+            createdAt: new Date().toISOString(),
+          };
+          setCurrentRecord(recordToUse);
+          await checkCollectionStatus(recordToUse);
         } catch (err) {
           console.warn("Failed to save scan to history:", err);
         }
@@ -87,10 +126,10 @@ export default function ScanResult() {
   };
 
   useEffect(() => {
-    // Viewing a previously-saved scan from Recent Scans — no API call needed.
+    // Viewing a previously-saved scan from Recent Scans
     if (recordId) {
       getScanRecordById(recordId)
-        .then((record) => {
+        .then(async (record) => {
           if (!record) {
             setState({
               phase: "error",
@@ -105,7 +144,9 @@ export default function ScanResult() {
             mimeType: "image/jpeg",
           });
           setSelectedStars(CONDITION_STARS[record.analysis.condition] ?? 3);
+          setCurrentRecord(record);
           setState({ phase: "ready", analysis: record.analysis });
+          await checkCollectionStatus(record);
         })
         .catch(() => {
           setState({
@@ -116,7 +157,7 @@ export default function ScanResult() {
       return;
     }
 
-    // Fresh scan just captured on Home — analyze it now.
+    // Fresh scan captured on Home
     const pending = consumePendingImage();
     setImage(pending);
 
@@ -211,6 +252,8 @@ export default function ScanResult() {
             imageUri={image?.uri}
             selectedStars={selectedStars}
             onSelectStars={setSelectedStars}
+            isInCollection={isInCollection}
+            onToggleCollection={handleToggleCollection}
           />
         </ScrollView>
       )}
@@ -225,11 +268,15 @@ function ReadyContent({
   imageUri,
   selectedStars,
   onSelectStars,
+  isInCollection,
+  onToggleCollection,
 }: {
   analysis: CoinAnalysis;
   imageUri?: string;
   selectedStars: number | null;
   onSelectStars: (n: number) => void;
+  isInCollection: boolean;
+  onToggleCollection: () => void;
 }) {
   const [aboutExpanded, setAboutExpanded] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(false);
@@ -316,6 +363,30 @@ function ReadyContent({
             </View>
           </View>
         </View>
+
+        {/* Save to Collection Button */}
+        <TouchableOpacity
+          style={[
+            styles.collectionButton,
+            isInCollection && styles.collectionButtonActive,
+          ]}
+          onPress={onToggleCollection}
+          activeOpacity={0.8}
+        >
+          <Ionicons
+            name={isInCollection ? "checkmark-circle" : "folder-add-outline"}
+            size={20}
+            color={isInCollection ? "#1E8A4C" : "#FFFFFF"}
+          />
+          <Text
+            style={[
+              styles.collectionButtonText,
+              isInCollection && styles.collectionButtonTextActive,
+            ]}
+          >
+            {isInCollection ? "In Collection" : "Save to Collection"}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* About */}
@@ -649,6 +720,31 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#1B2A4A",
     marginTop: 1,
+  },
+
+  // Save to collection button styles
+  collectionButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "#1B2A4A",
+    borderRadius: 14,
+    paddingVertical: 14,
+    marginTop: 16,
+  },
+  collectionButtonActive: {
+    backgroundColor: "#DCF3E4",
+    borderWidth: 1,
+    borderColor: "#1E8A4C",
+  },
+  collectionButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  collectionButtonTextActive: {
+    color: "#1E8A4C",
   },
 
   cardHeaderRow: {

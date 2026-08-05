@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import BottomTabBar from "./components/BottomTabBar";
 import { setPendingImage } from "../lib/pendingImage";
 import { getScanHistory, ScanRecord } from "../lib/scanHistory";
+import { getCollection } from "../lib/collection";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -165,16 +166,18 @@ export default function Index() {
   const [fullHistory, setFullHistory] = useState<ScanRecord[]>([]);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const recentScans = fullHistory.slice(0, 6);
+  const [collection, setCollection] = useState<ScanRecord[]>([]);
 
   // Refresh Recent Scans every time Home comes back into focus (e.g. after
   // returning from a scan) rather than only once on mount.
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
-      getScanHistory()
-        .then((history) => {
+      Promise.all([getScanHistory(), getCollection()])
+        .then(([history, coll]) => {
           if (isActive) {
             setFullHistory(history);
+            setCollection(coll);
             setHistoryLoaded(true);
           }
         })
@@ -244,6 +247,15 @@ export default function Index() {
       router.push("/scan-result");
     }
   };
+
+  const collectionTotalLow = collection.reduce(
+    (sum, coin) => sum + (coin.analysis.estimatedValueLow || 0),
+    0,
+  );
+  const collectionTotalHigh = collection.reduce(
+    (sum, coin) => sum + (coin.analysis.estimatedValueHigh || 0),
+    0,
+  );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -349,6 +361,10 @@ export default function Index() {
               key={action.id}
               style={styles.quickActionItem}
               activeOpacity={0.7}
+              onPress={() => {
+                if (action.id === "collection") router.push("/collection");
+                // optionally handle others like recent, favorites, alerts here later
+              }}
             >
               <View
                 style={[styles.quickActionIcon, { backgroundColor: action.bg }]}
@@ -430,17 +446,23 @@ export default function Index() {
         )}
 
         {/* My Collection banner */}
-        <TouchableOpacity style={styles.collectionBanner} activeOpacity={0.85}>
+        <TouchableOpacity
+          style={styles.collectionBanner}
+          activeOpacity={0.85}
+          onPress={() => router.push("/collection")}
+        >
           <View style={styles.collectionIconCircle}>
             <Ionicons name="gift-outline" size={22} color="#FFFFFF" />
           </View>
           <View style={styles.collectionTextWrap}>
             <Text style={styles.collectionTitle}>My Collection</Text>
-            <Text style={styles.collectionSubtitle}>12 Coins</Text>
+            <Text style={styles.collectionSubtitle}>
+              {collection.length} Coins
+            </Text>
             <Text style={styles.collectionValue}>
               Total Est. Value{"  "}
               <Text style={styles.collectionValueAmount}>
-                ₹14,250 – ₹38,600
+                {formatPriceRange("₹", collectionTotalLow, collectionTotalHigh)}
               </Text>
             </Text>
           </View>
