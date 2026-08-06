@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   Alert,
   Dimensions,
@@ -21,46 +21,31 @@ import { getCollection } from "../lib/collection";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-// ---------- Mock data (swap these out for real API/scan results later) ----------
+// ---------- Derived data helpers ----------
 
-type TrendingCoin = {
-  id: string;
-  name: string;
-  origin: string;
-  badge?: { label: string; bg: string; color: string };
-  bg: string;
+// Trending Valuable Coins isn't backed by a live market-data API — it's
+// computed from the coins this user has actually scanned, ranked by
+// estimated value. Swap this out if/when a real trending-coins feed exists.
+const RARITY_BADGE_STYLES: Record<
+  string,
+  { label: string; bg: string; color: string }
+> = {
+  Common: { label: "Common", bg: "#DCF3E4", color: "#1E8A4C" },
+  Uncommon: { label: "Uncommon", bg: "#FBF0D2", color: "#B8860B" },
+  Rare: { label: "Rare", bg: "#E9E1FB", color: "#6C4FCC" },
+  "Very Rare": { label: "High Value", bg: "#FBE4D5", color: "#C2662A" },
+};
+const DEFAULT_BADGE_STYLE = {
+  label: "Notable",
+  bg: "#EFEFEF",
+  color: "#6B6B6B",
 };
 
-const TRENDING_COINS: TrendingCoin[] = [
-  {
-    id: "1",
-    name: "1943 Copper Penny",
-    origin: "USA",
-    badge: { label: "High Value", bg: "#FBE4D5", color: "#C2662A" },
-    bg: "#D89A6A",
-  },
-  {
-    id: "2",
-    name: "2 Rupees",
-    origin: "India",
-    badge: { label: "Rare", bg: "#DCF3E4", color: "#1E8A4C" },
-    bg: "#D6D6D6",
-  },
-  {
-    id: "3",
-    name: "50 Paise",
-    origin: "India",
-    badge: { label: "Collector's Choice", bg: "#E9E1FB", color: "#6C4FCC" },
-    bg: "#CFCFCF",
-  },
-  {
-    id: "4",
-    name: "5 Marks",
-    origin: "Germany",
-    badge: { label: "High Value", bg: "#FBF0D2", color: "#B8860B" },
-    bg: "#D8D8D8",
-  },
-];
+function averageValue(record: ScanRecord) {
+  const low = record.analysis.estimatedValueLow || 0;
+  const high = record.analysis.estimatedValueHigh || 0;
+  return (low + high) / 2;
+}
 
 const QUICK_ACTIONS = [
   {
@@ -189,6 +174,12 @@ export default function Index() {
       };
     }, []),
   );
+
+  const trendingCoins = useMemo(() => {
+    return [...fullHistory]
+      .sort((a, b) => averageValue(b) - averageValue(a))
+      .slice(0, 6);
+  }, [fullHistory]);
 
   const handleScanPress = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -496,34 +487,61 @@ export default function Index() {
 
         {/* Trending Valuable Coins */}
         <SectionHeader title="Trending Valuable Coins" />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.horizontalListContent}
-        >
-          {TRENDING_COINS.map((coin) => (
-            <TouchableOpacity
-              key={coin.id}
-              style={styles.trendingCard}
-              activeOpacity={0.8}
-            >
-              {coin.badge && (
-                <Badge
-                  label={coin.badge.label}
-                  bg={coin.badge.bg}
-                  color={coin.badge.color}
-                />
-              )}
-              <CoinPlaceholder size={56} bg={coin.bg} />
-              <Text style={styles.trendingCardTitle} numberOfLines={1}>
-                {coin.name}
-              </Text>
-              <Text style={styles.trendingCardSubtitle} numberOfLines={1}>
-                {coin.origin}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        {trendingCoins.length === 0 ? (
+          <View style={styles.emptyRecentCard}>
+            <Ionicons name="trending-up-outline" size={22} color="#C9963B" />
+            <Text style={styles.emptyRecentText}>
+              {historyLoaded
+                ? "Scan more coins to see your top finds here."
+                : "Loading your scans…"}
+            </Text>
+          </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.horizontalListContent}
+          >
+            {trendingCoins.map((record) => {
+              const badge =
+                RARITY_BADGE_STYLES[record.analysis.rarity] ??
+                DEFAULT_BADGE_STYLE;
+              return (
+                <TouchableOpacity
+                  key={record.id}
+                  style={styles.trendingCard}
+                  activeOpacity={0.8}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/scan-result",
+                      params: { recordId: record.id },
+                    })
+                  }
+                >
+                  <Badge
+                    label={badge.label}
+                    bg={badge.bg}
+                    color={badge.color}
+                  />
+                  {record.imageUri ? (
+                    <Image
+                      source={{ uri: record.imageUri }}
+                      style={styles.trendingCardImage}
+                    />
+                  ) : (
+                    <CoinPlaceholder size={56} bg="#EDEDED" />
+                  )}
+                  <Text style={styles.trendingCardTitle} numberOfLines={1}>
+                    {record.analysis.name}
+                  </Text>
+                  <Text style={styles.trendingCardSubtitle} numberOfLines={1}>
+                    {record.analysis.country}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
 
         <View style={{ height: 24 }} />
       </ScrollView>
@@ -944,6 +962,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 10,
     alignItems: "center",
+  },
+  trendingCardImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#EDEDED",
   },
   badge: {
     alignSelf: "flex-start",

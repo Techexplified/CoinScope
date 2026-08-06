@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import BottomTabBar from "./components/BottomTabBar";
 import { getCollection } from "../lib/collection";
 import { ScanRecord } from "../lib/scanHistory";
+import { getFavoriteIds, toggleFavorite } from "../lib/favorites";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const GRID_PADDING = 16;
@@ -37,15 +38,19 @@ function formatPriceRange(symbol: string, low: number, high: number) {
 export default function CollectionScreen() {
   const router = useRouter();
   const [collection, setCollection] = useState<ScanRecord[]>([]);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "favorites">("all");
 
-  // Load collection whenever screen comes into focus
+  // Load collection + favorites whenever screen comes into focus
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
-      getCollection()
-        .then((data) => {
-          if (isActive) setCollection(data);
+      Promise.all([getCollection(), getFavoriteIds()])
+        .then(([coll, favIds]) => {
+          if (isActive) {
+            setCollection(coll);
+            setFavoriteIds(favIds);
+          }
         })
         .catch((err) => console.error("Error loading collection:", err));
 
@@ -54,6 +59,26 @@ export default function CollectionScreen() {
       };
     }, []),
   );
+
+  const handleToggleFavorite = useCallback(async (id: string) => {
+    // Optimistic update so the heart responds instantly.
+    setFavoriteIds((current) =>
+      current.includes(id)
+        ? current.filter((existing) => existing !== id)
+        : [...current, id],
+    );
+    try {
+      await toggleFavorite(id);
+    } catch (err) {
+      console.error("Failed to toggle favorite:", err);
+      // Revert on failure.
+      setFavoriteIds((current) =>
+        current.includes(id)
+          ? current.filter((existing) => existing !== id)
+          : [...current, id],
+      );
+    }
+  }, []);
 
   // Compute summary stats dynamically
   const stats = useMemo(() => {
@@ -81,20 +106,21 @@ export default function CollectionScreen() {
     return {
       totalCoins,
       totalEstValue,
-      favoritesCount: 0, // Placeholder if favorite logic is extended later
+      favoritesCount: favoriteIds.length,
       thisMonthCoins,
     };
-  }, [collection]);
+  }, [collection, favoriteIds]);
 
   // Filter list based on selected filter pill
   const filteredCollection = useMemo(() => {
     if (activeTab === "favorites") {
-      return []; // Filter logic can be wired here if favorites flag is stored
+      return collection.filter((item) => favoriteIds.includes(item.id));
     }
     return collection;
-  }, [collection, activeTab]);
+  }, [collection, activeTab, favoriteIds]);
 
   const renderCoinItem = ({ item }: { item: ScanRecord }) => {
+    const favorited = favoriteIds.includes(item.id);
     return (
       <TouchableOpacity
         style={styles.coinCard}
@@ -107,7 +133,16 @@ export default function CollectionScreen() {
         }
       >
         <View style={styles.cardTopRow}>
-          <Ionicons name="heart" size={11} color="#D6455D" />
+          <TouchableOpacity
+            hitSlop={8}
+            onPress={() => handleToggleFavorite(item.id)}
+          >
+            <Ionicons
+              name={favorited ? "heart" : "heart-outline"}
+              size={13}
+              color={favorited ? "#D6455D" : "#B0B0B0"}
+            />
+          </TouchableOpacity>
           <Ionicons name="ellipsis-vertical" size={11} color="#B0B0B0" />
         </View>
 
@@ -309,10 +344,24 @@ export default function CollectionScreen() {
         ListFooterComponent={<View style={{ height: 24 }} />}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="folder-open-outline" size={42} color="#B0B0B0" />
-            <Text style={styles.emptyTitle}>No coins found</Text>
+            <Ionicons
+              name={
+                activeTab === "favorites"
+                  ? "heart-outline"
+                  : "folder-open-outline"
+              }
+              size={42}
+              color="#B0B0B0"
+            />
+            <Text style={styles.emptyTitle}>
+              {activeTab === "favorites"
+                ? "No favorites yet"
+                : "No coins found"}
+            </Text>
             <Text style={styles.emptySubtitle}>
-              Scan and save coins to see them in your personal collection.
+              {activeTab === "favorites"
+                ? "Tap the heart on any coin to add it to your favorites."
+                : "Scan and save coins to see them in your personal collection."}
             </Text>
           </View>
         }
