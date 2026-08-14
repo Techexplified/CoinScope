@@ -11,10 +11,11 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import BottomTabBar from "./components/BottomTabBar";
-import { getCollection } from "../lib/collection";
+import { getCollection, removeFromCollection } from "../lib/collection";
 import { ScanRecord } from "../lib/scanHistory";
 import { getFavoriteIds, toggleFavorite } from "../lib/favorites";
 
@@ -79,6 +80,40 @@ export default function CollectionScreen() {
       );
     }
   }, []);
+  const handleDeleteCoin = (record: ScanRecord) => {
+    Alert.alert(
+      "Remove Coin",
+      `Remove "${record.analysis.name}" from your collection?`,
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await removeFromCollection(record.id);
+
+              setCollection((current) =>
+                current.filter((coin) => coin.id !== record.id),
+              );
+
+              setFavoriteIds((current) =>
+                current.filter((id) => id !== record.id),
+              );
+            } catch (error) {
+              Alert.alert(
+                "Error",
+                "Failed to remove this coin from your collection.",
+              );
+            }
+          },
+        },
+      ],
+    );
+  };
 
   // Compute summary stats dynamically
   const stats = useMemo(() => {
@@ -143,7 +178,15 @@ export default function CollectionScreen() {
               color={favorited ? "#D6455D" : "#B0B0B0"}
             />
           </TouchableOpacity>
-          <Ionicons name="ellipsis-vertical" size={11} color="#B0B0B0" />
+          <TouchableOpacity
+            hitSlop={8}
+            onPress={(e) => {
+              e.stopPropagation();
+              handleDeleteCoin(item);
+            }}
+          >
+            <Ionicons name="ellipsis-vertical" size={11} color="#B0B0B0" />
+          </TouchableOpacity>
         </View>
 
         {item.imageUri ? (
@@ -177,9 +220,8 @@ export default function CollectionScreen() {
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity hitSlop={10} style={styles.bellButton}>
-          <Ionicons name="notifications-outline" size={22} color="#1B2A4A" />
-          <View style={styles.bellBadge} />
+        <TouchableOpacity hitSlop={10} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={22} color="#1B2A4A" />
         </TouchableOpacity>
 
         <View style={styles.logoWrap}>

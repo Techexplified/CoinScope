@@ -16,7 +16,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import BottomTabBar from "./components/BottomTabBar";
 import { setPendingImage } from "../lib/pendingImage";
-import { getScanHistory, ScanRecord } from "../lib/scanHistory";
+import {
+  getScanHistory,
+  ScanRecord,
+  deleteScanRecord,
+} from "../lib/scanHistory";
 import { getCollection } from "../lib/collection";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -69,13 +73,13 @@ const QUICK_ACTIONS = [
     bg: "#EAE3FB",
     color: "#7C5CE0",
   },
-  {
-    id: "alerts",
-    label: "Price Alerts",
-    icon: "stats-chart-outline",
-    bg: "#DCEBFB",
-    color: "#2C7FD6",
-  },
+  // {
+  //   id: "alerts",
+  //   label: "Price Alerts",
+  //   icon: "stats-chart-outline",
+  //   bg: "#DCEBFB",
+  //   color: "#2C7FD6",
+  // },
 ] as const;
 
 function formatPriceRange(symbol: string, low: number, high: number) {
@@ -237,6 +241,36 @@ export default function Index() {
       });
       router.push("/scan-result");
     }
+  };
+  const handleDeleteScan = (record: ScanRecord) => {
+    Alert.alert(
+      "Delete Scan",
+      `Delete "${record.analysis.name}" from your recent scans?`,
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteScanRecord(record.id);
+
+              setFullHistory((current) =>
+                current.filter((item) => item.id !== record.id),
+              );
+            } catch (err) {
+              Alert.alert(
+                "Error",
+                "Failed to delete this scan. Please try again.",
+              );
+            }
+          },
+        },
+      ],
+    );
   };
 
   const collectionTotalLow = collection.reduce(
@@ -403,13 +437,20 @@ export default function Index() {
                   })
                 }
               >
-                <View style={styles.recentCardMenu}>
+                <TouchableOpacity
+                  style={styles.recentCardMenu}
+                  hitSlop={8}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    handleDeleteScan(record);
+                  }}
+                >
                   <Ionicons
                     name="ellipsis-vertical"
                     size={14}
                     color="#B0B0B0"
                   />
-                </View>
+                </TouchableOpacity>
                 {record.imageUri ? (
                   <Image
                     source={{ uri: record.imageUri }}

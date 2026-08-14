@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CoinAnalysis } from "./openrouter";
+import * as FileSystem from "expo-file-system";
 
 const STORAGE_KEY = "coinscope:scan_history";
 const MAX_HISTORY_ITEMS = 50;
@@ -54,7 +55,21 @@ export async function saveScanRecord(input: {
 
 export async function deleteScanRecord(id: string): Promise<void> {
   const existing = await getScanHistory();
-  const updated = existing.filter((record) => record.id !== id);
+
+  const record = existing.find((r) => r.id === id);
+
+  if (record?.imageUri) {
+    try {
+      const info = await FileSystem.getInfoAsync(record.imageUri);
+
+      if (info.exists) {
+        await FileSystem.deleteAsync(record.imageUri);
+      }
+    } catch {}
+  }
+
+  const updated = existing.filter((r) => r.id !== id);
+
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
 }
 

@@ -25,6 +25,7 @@ import {
   removeFromCollection,
   getCollection,
 } from "../lib/collection";
+import { saveImagePermanently } from "../lib/imageStorage";
 
 type ScreenState =
   | { phase: "loading" }
@@ -103,7 +104,12 @@ export default function ScanResult() {
 
         // Save to history and keep track of record
         try {
-          const saved = await saveScanRecord({ imageUri: img.uri, analysis });
+          const permanentImage = await saveImagePermanently(img.uri);
+
+          const saved = await saveScanRecord({
+            imageUri: permanentImage,
+            analysis,
+          });
           const recordToUse = saved || {
             id: Date.now().toString(),
             imageUri: img.uri,
