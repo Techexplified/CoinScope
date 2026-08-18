@@ -12,7 +12,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import BottomTabBar from "./components/BottomTabBar";
 import { consumePendingImage, PendingImage } from "../lib/pendingImage";
 import { analyzeCoinImage, CoinAnalysis } from "../lib/openrouter";
 import {
@@ -224,7 +223,7 @@ export default function ScanResult() {
           />
           <Text style={styles.loadingTitle}>Analyzing your coin…</Text>
           <Text style={styles.loadingSubtitle}>
-            GPT-4o-mini is identifying the coin and estimating its value.
+            AI is identifying the coin and estimating its value.
           </Text>
         </View>
       )}
@@ -269,8 +268,6 @@ export default function ScanResult() {
           />
         </ScrollView>
       )}
-
-      <BottomTabBar active="scan" />
     </SafeAreaView>
   );
 }

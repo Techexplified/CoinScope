@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import BottomTabBar from "./components/BottomTabBar";
+
 import {
   clearScanHistory,
   deleteScanRecord,
@@ -188,7 +188,7 @@ export default function RecentScansScreen() {
 
         <View style={styles.logoWrap}>
           <Text style={styles.logoTitle}>COIN</Text>
-          <Text style={styles.logoSubtitle}>VALUE CALCULATOR</Text>
+          <Text style={styles.logoSubtitle}>SCOPE</Text>
         </View>
 
         {history.length > 0 ? (
@@ -234,9 +234,6 @@ export default function RecentScansScreen() {
           showsVerticalScrollIndicator={false}
         />
       )}
-
-      {/* Bottom Navigation */}
-      <BottomTabBar active="home" />
     </SafeAreaView>
   );
 }
@@ -255,19 +252,21 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   logoWrap: {
+    display: "flex",
+    flexDirection: "row",
     alignItems: "center",
   },
   logoTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "700",
     color: "#1B2A4A",
-    letterSpacing: 2.5,
+    letterSpacing: 3,
   },
   logoSubtitle: {
-    fontSize: 8,
+    fontSize: 20,
     fontWeight: "600",
     color: "#C9963B",
-    letterSpacing: 1.2,
+    letterSpacing: 1.5,
     marginTop: -2,
   },
   titleSection: {

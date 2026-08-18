@@ -14,7 +14,6 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import BottomTabBar from "./components/BottomTabBar";
 import { getCollection, removeFromCollection } from "../lib/collection";
 import { ScanRecord } from "../lib/scanHistory";
 import { getFavoriteIds, toggleFavorite } from "../lib/favorites";
@@ -226,7 +225,7 @@ export default function CollectionScreen() {
 
         <View style={styles.logoWrap}>
           <Text style={styles.logoTitle}>COIN</Text>
-          <Text style={styles.logoSubtitle}>VALUE CALCULATOR</Text>
+          <Text style={styles.logoSubtitle}>SCOPE</Text>
         </View>
 
         <TouchableOpacity hitSlop={10}>
@@ -310,77 +309,6 @@ export default function CollectionScreen() {
             </View>
 
             {/* Filter Pills */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterRow}
-            >
-              <TouchableOpacity
-                style={[
-                  styles.filterPill,
-                  activeTab === "all" && styles.filterPillActive,
-                ]}
-                onPress={() => setActiveTab("all")}
-              >
-                <Text
-                  style={[
-                    styles.filterPillText,
-                    activeTab === "all" && styles.filterPillTextActive,
-                  ]}
-                >
-                  All Coins ({collection.length})
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.filterPill,
-                  activeTab === "favorites" && styles.filterPillActive,
-                ]}
-                onPress={() => setActiveTab("favorites")}
-              >
-                <Ionicons
-                  name="star-outline"
-                  size={12}
-                  color={activeTab === "favorites" ? "#FFFFFF" : "#4A4A4A"}
-                  style={{ marginRight: 4 }}
-                />
-                <Text
-                  style={[
-                    styles.filterPillText,
-                    activeTab === "favorites" && styles.filterPillTextActive,
-                  ]}
-                >
-                  Favorites ({stats.favoritesCount})
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.filterPill}>
-                <Text style={styles.filterPillText}>By Country</Text>
-                <Ionicons
-                  name="chevron-down"
-                  size={12}
-                  color="#4A4A4A"
-                  style={{ marginLeft: 4 }}
-                />
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.filterPill}>
-                <Ionicons
-                  name="filter-outline"
-                  size={12}
-                  color="#4A4A4A"
-                  style={{ marginRight: 4 }}
-                />
-                <Text style={styles.filterPillText}>Sort</Text>
-                <Ionicons
-                  name="chevron-down"
-                  size={12}
-                  color="#4A4A4A"
-                  style={{ marginLeft: 4 }}
-                />
-              </TouchableOpacity>
-            </ScrollView>
           </View>
         }
         ListFooterComponent={<View style={{ height: 24 }} />}
@@ -408,9 +336,6 @@ export default function CollectionScreen() {
           </View>
         }
       />
-
-      {/* Bottom Navigation Tab Bar */}
-      <BottomTabBar active="collection" />
     </SafeAreaView>
   );
 }
@@ -440,6 +365,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#C9963B",
   },
   logoWrap: {
+    display: "flex",
+    flexDirection: "row",
     alignItems: "center",
   },
   logoTitle: {
@@ -449,7 +376,7 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
   },
   logoSubtitle: {
-    fontSize: 8.5,
+    fontSize: 20,
     fontWeight: "600",
     color: "#C9963B",
     letterSpacing: 1.5,

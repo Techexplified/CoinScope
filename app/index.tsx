@@ -14,7 +14,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import BottomTabBar from "./components/BottomTabBar";
+
 import { setPendingImage } from "../lib/pendingImage";
 import {
   getScanHistory,
@@ -27,9 +27,6 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 // ---------- Derived data helpers ----------
 
-// Trending Valuable Coins isn't backed by a live market-data API — it's
-// computed from the coins this user has actually scanned, ranked by
-// estimated value. Swap this out if/when a real trending-coins feed exists.
 const RARITY_BADGE_STYLES: Record<
   string,
   { label: string; bg: string; color: string }
@@ -294,14 +291,14 @@ export default function Index() {
 
         <View style={styles.logoWrap}>
           <Text style={styles.logoTitle}>COIN</Text>
-          <Text style={styles.logoSubtitle}>VALUE CALCULATOR</Text>
+          <Text style={styles.logoSubtitle}>SCOPE</Text>
         </View>
 
         <TouchableOpacity hitSlop={10} style={styles.bellButton}>
-          <Ionicons name="notifications-outline" size={24} color="#1B2A4A" />
+          {/* <Ionicons name="notifications-outline" size={24} color="#1B2A4A" />
           <View style={styles.bellBadge}>
             <Text style={styles.bellBadgeText}>2</Text>
-          </View>
+          </View> */}
         </TouchableOpacity>
       </View>
 
@@ -311,7 +308,7 @@ export default function Index() {
         showsVerticalScrollIndicator={false}
       >
         {/* Welcome */}
-        <Text style={styles.welcomeTitle}>Welcome back, Collector! 👋</Text>
+        <Text style={styles.welcomeTitle}>Welcome back, Collector!</Text>
         <Text style={styles.welcomeSubtitle}>
           Scan a coin to discover its story and value.
         </Text>
@@ -491,69 +488,8 @@ export default function Index() {
           />
         </TouchableOpacity>
 
-        {/* Trending Valuable Coins */}
-        <SectionHeader title="Trending Valuable Coins" />
-        {trendingCoins.length === 0 ? (
-          <View style={styles.emptyRecentCard}>
-            <Ionicons name="trending-up-outline" size={22} color="#C9963B" />
-            <Text style={styles.emptyRecentText}>
-              {historyLoaded
-                ? "Scan more coins to see your top finds here."
-                : "Loading your scans…"}
-            </Text>
-          </View>
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalListContent}
-          >
-            {trendingCoins.map((record) => {
-              const badge =
-                RARITY_BADGE_STYLES[record.analysis.rarity] ??
-                DEFAULT_BADGE_STYLE;
-              return (
-                <TouchableOpacity
-                  key={record.id}
-                  style={styles.trendingCard}
-                  activeOpacity={0.8}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/scan-result",
-                      params: { recordId: record.id },
-                    })
-                  }
-                >
-                  <Badge
-                    label={badge.label}
-                    bg={badge.bg}
-                    color={badge.color}
-                  />
-                  {record.imageUri ? (
-                    <Image
-                      source={{ uri: record.imageUri }}
-                      style={styles.trendingCardImage}
-                    />
-                  ) : (
-                    <CoinPlaceholder size={56} bg="#EDEDED" />
-                  )}
-                  <Text style={styles.trendingCardTitle} numberOfLines={1}>
-                    {record.analysis.name}
-                  </Text>
-                  <Text style={styles.trendingCardSubtitle} numberOfLines={1}>
-                    {record.analysis.country}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        )}
-
         <View style={{ height: 24 }} />
       </ScrollView>
-
-      {/* Bottom tab bar */}
-      <BottomTabBar active="home" />
     </SafeAreaView>
   );
 }
@@ -576,6 +512,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   logoWrap: {
+    display: "flex",
+    flexDirection: "row",
     alignItems: "center",
   },
   logoTitle: {
@@ -585,7 +523,7 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
   },
   logoSubtitle: {
-    fontSize: 9,
+    fontSize: 20,
     fontWeight: "600",
     color: "#C9963B",
     letterSpacing: 1.5,

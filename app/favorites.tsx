@@ -12,7 +12,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import BottomTabBar from "./components/BottomTabBar";
 import { getScanHistory, ScanRecord } from "../lib/scanHistory";
 import { getFavoriteIds, toggleFavorite } from "../lib/favorites";
 
@@ -122,7 +121,7 @@ export default function FavoritesScreen() {
 
         <View style={styles.logoWrap}>
           <Text style={styles.logoTitle}>COIN</Text>
-          <Text style={styles.logoSubtitle}>VALUE CALCULATOR</Text>
+          <Text style={styles.logoSubtitle}>SCOPE</Text>
         </View>
 
         <View style={{ width: 22 }} />
@@ -163,8 +162,6 @@ export default function FavoritesScreen() {
           ) : null
         }
       />
-
-      <BottomTabBar active="collection" />
     </SafeAreaView>
   );
 }
@@ -182,6 +179,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   logoWrap: {
+    display: "flex",
+    flexDirection: "row",
     alignItems: "center",
   },
   logoTitle: {
@@ -191,7 +190,7 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
   },
   logoSubtitle: {
-    fontSize: 8.5,
+    fontSize: 20,
     fontWeight: "600",
     color: "#C9963B",
     letterSpacing: 1.5,
