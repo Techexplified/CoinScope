@@ -26,6 +26,7 @@ import {
   getCollection,
 } from "../lib/collection";
 import { saveImagePermanently } from "../lib/imageStorage";
+import { getFavoriteIds, toggleFavorite } from "../lib/favorites";
 
 type ScreenState =
   | { phase: "loading" }
@@ -59,16 +60,27 @@ export default function ScanResult() {
   const { recordId } = useLocalSearchParams<{ recordId?: string }>();
   const [image, setImage] = useState<PendingImage | null>(null);
   const [state, setState] = useState<ScreenState>({ phase: "loading" });
-  const [isFavorite, setIsFavorite] = useState(false);
+  const [isFav, setIsFav] = useState(false);
   const [selectedStars, setSelectedStars] = useState<number | null>(null);
 
   // Collection tracking
   const [currentRecord, setCurrentRecord] = useState<ScanRecord | null>(null);
   const [isInCollection, setIsInCollection] = useState(false);
 
-  const checkCollectionStatus = async (record: ScanRecord) => {
-    const coll = await getCollection();
+  const checkCollectionAndFavoriteStatus = async (record: ScanRecord) => {
+    const [coll, favIds] = await Promise.all([
+      getCollection(),
+      getFavoriteIds(),
+    ]);
     setIsInCollection(coll.some((item) => item.id === record.id));
+    setIsFav(favIds.includes(record.id));
+  };
+
+  const handleToggleFavorite = async () => {
+    if (!currentRecord) return;
+    const nextState = !isFav;
+    setIsFav(nextState);
+    await toggleFavorite(currentRecord.id);
   };
 
   const handleToggleCollection = async () => {
@@ -102,7 +114,6 @@ export default function ScanResult() {
         setSelectedStars(CONDITION_STARS[analysis.condition] ?? 3);
         setState({ phase: "ready", analysis });
 
-        // Save to history and keep track of record
         try {
           const permanentImage = await saveImagePermanently(img.uri);
 
@@ -117,7 +128,7 @@ export default function ScanResult() {
             createdAt: new Date().toISOString(),
           };
           setCurrentRecord(recordToUse);
-          await checkCollectionStatus(recordToUse);
+          await checkCollectionAndFavoriteStatus(recordToUse);
         } catch (err) {
           console.warn("Failed to save scan to history:", err);
         }
@@ -132,7 +143,6 @@ export default function ScanResult() {
   };
 
   useEffect(() => {
-    // Viewing a previously-saved scan from Recent Scans
     if (recordId) {
       getScanRecordById(recordId)
         .then(async (record) => {
@@ -152,7 +162,7 @@ export default function ScanResult() {
           setSelectedStars(CONDITION_STARS[record.analysis.condition] ?? 3);
           setCurrentRecord(record);
           setState({ phase: "ready", analysis: record.analysis });
-          await checkCollectionStatus(record);
+          await checkCollectionAndFavoriteStatus(record);
         })
         .catch(() => {
           setState({
@@ -163,7 +173,6 @@ export default function ScanResult() {
       return;
     }
 
-    // Fresh scan captured on Home
     const pending = consumePendingImage();
     setImage(pending);
 
@@ -190,14 +199,11 @@ export default function ScanResult() {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Coin Details</Text>
         <View style={styles.headerRightRow}>
-          <TouchableOpacity
-            hitSlop={10}
-            onPress={() => setIsFavorite((v) => !v)}
-          >
+          <TouchableOpacity hitSlop={10} onPress={handleToggleFavorite}>
             <Ionicons
-              name={isFavorite ? "heart" : "heart-outline"}
+              name={isFav ? "heart" : "heart-outline"}
               size={22}
-              color={isFavorite ? "#D6455D" : "#1B2A4A"}
+              color={isFav ? "#D6455D" : "#1B2A4A"}
             />
           </TouchableOpacity>
           <TouchableOpacity hitSlop={10}>
@@ -319,7 +325,6 @@ function ReadyContent({
 
   return (
     <>
-      {/* Hero card */}
       <View style={styles.card}>
         <View style={styles.heroImageWrap}>
           {imageUri ? (
@@ -370,7 +375,6 @@ function ReadyContent({
           </View>
         </View>
 
-        {/* Save to Collection Button */}
         <TouchableOpacity
           style={[
             styles.collectionButton,
@@ -395,7 +399,6 @@ function ReadyContent({
         </TouchableOpacity>
       </View>
 
-      {/* About */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
           <Ionicons name="book-outline" size={18} color="#C9963B" />
@@ -421,7 +424,6 @@ function ReadyContent({
         </TouchableOpacity>
       </View>
 
-      {/* Grade your coin */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
           <Ionicons name="shield-checkmark-outline" size={18} color="#C9963B" />
@@ -457,7 +459,6 @@ function ReadyContent({
         )}
       </View>
 
-      {/* Details */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
           <Ionicons
@@ -481,7 +482,6 @@ function ReadyContent({
         ))}
       </View>
 
-      {/* Price guide */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
           <Ionicons name="shield-outline" size={18} color="#C9963B" />
@@ -523,7 +523,6 @@ function ReadyContent({
         })}
       </View>
 
-      {/* History */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
           <Ionicons name="time-outline" size={18} color="#C9963B" />
@@ -728,7 +727,6 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
 
-  // Save to collection button styles
   collectionButton: {
     flexDirection: "row",
     alignItems: "center",

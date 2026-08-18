@@ -232,48 +232,6 @@ export default function RecentScansScreen() {
           columnWrapperStyle={styles.columnWrapper}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-          ListFooterComponent={
-            showBackupBanner ? (
-              <View style={styles.bannerCard}>
-                <TouchableOpacity
-                  style={styles.bannerClose}
-                  hitSlop={10}
-                  onPress={() => setShowBackupBanner(false)}
-                >
-                  <Ionicons name="close" size={16} color="#8A8A8A" />
-                </TouchableOpacity>
-
-                <View style={styles.bannerBody}>
-                  <View style={styles.bannerIconBox}>
-                    <Ionicons name="book-outline" size={36} color="#1B2A4A" />
-                  </View>
-
-                  <View style={styles.bannerTextContent}>
-                    <Text style={styles.bannerTitle}>
-                      Keep your scan history safe!
-                    </Text>
-                    <Text style={styles.bannerSubtitle}>
-                      Backup your history and access it anytime, anywhere.
-                    </Text>
-
-                    <TouchableOpacity
-                      style={styles.backupButton}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons
-                        name="cloud-upload-outline"
-                        size={14}
-                        color="#FFFFFF"
-                      />
-                      <Text style={styles.backupButtonText}>
-                        Backup History
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </View>
-            ) : null
-          }
         />
       )}
 

@@ -318,64 +318,28 @@ export default function Index() {
 
         {/* Primary actions */}
         <View style={styles.primaryActionsRow}>
+          {/* Scan Coin */}
           <TouchableOpacity
-            style={[styles.actionCard, styles.scanCard]}
-            activeOpacity={0.85}
+            style={styles.imageActionCard}
+            activeOpacity={0.9}
             onPress={handleScanPress}
           >
-            <Text style={styles.scanCardTitle}>Scan Coin</Text>
-            <Text style={styles.scanCardSubtitle}>
-              Use camera to scan any coin instantly
-            </Text>
-
-            <View style={styles.scanCoinPreview}>
-              <View style={styles.scanCoinCircleOuter}>
-                <View style={styles.scanCoinCircle}>
-                  <Ionicons
-                    name="person-circle-outline"
-                    size={48}
-                    color="#B08B3E"
-                  />
-                </View>
-              </View>
-              {/* corner brackets */}
-              <View style={[styles.cornerBracket, styles.cornerTL]} />
-              <View style={[styles.cornerBracket, styles.cornerTR]} />
-              <View style={[styles.cornerBracket, styles.cornerBL]} />
-              <View style={[styles.cornerBracket, styles.cornerBR]} />
-            </View>
-
-            <View style={styles.scanFabWrap}>
-              <View style={styles.scanFab}>
-                <Ionicons name="camera" size={22} color="#1B2A4A" />
-              </View>
-            </View>
+            <Image
+              source={require("../assets/images/real-coin-gold.png")}
+              style={styles.fullActionImage}
+            />
           </TouchableOpacity>
 
+          {/* Upload from Gallery */}
           <TouchableOpacity
-            style={[styles.actionCard, styles.galleryCard]}
-            activeOpacity={0.85}
+            style={styles.imageActionCard}
+            activeOpacity={0.9}
             onPress={handleUploadPress}
           >
-            <Text style={styles.galleryCardTitle}>Upload from Gallery</Text>
-            <Text style={styles.galleryCardSubtitle}>
-              Choose an image from your gallery
-            </Text>
-
-            <View style={styles.galleryIconCircle}>
-              <Ionicons name="image-outline" size={28} color="#C9963B" />
-            </View>
-
-            <View style={styles.galleryStackWrap}>
-              <View
-                style={[styles.galleryPolaroid, styles.galleryPolaroidBack]}
-              />
-              <View
-                style={[styles.galleryPolaroid, styles.galleryPolaroidFront]}
-              >
-                <CoinPlaceholder size={44} bg="#C9C9C9" />
-              </View>
-            </View>
+            <Image
+              source={require("../assets/images/real-coin-rupee.png")}
+              style={styles.fullActionImage}
+            />
           </TouchableOpacity>
         </View>
 
@@ -388,7 +352,8 @@ export default function Index() {
               activeOpacity={0.7}
               onPress={() => {
                 if (action.id === "collection") router.push("/collection");
-                // optionally handle others like recent, favorites, alerts here later
+                if (action.id === "favorites") router.push("/favorites");
+                if (action.id === "recent") router.push("/recent-scans");
               }}
             >
               <View
@@ -667,157 +632,23 @@ const styles = StyleSheet.create({
   },
 
   // Primary action cards
+
   primaryActionsRow: {
     flexDirection: "row",
     gap: CARD_GAP,
   },
-  actionCard: {
+
+  imageActionCard: {
     width: CARD_WIDTH,
+    aspectRatio: 0.8,
     borderRadius: 20,
-    padding: 16,
     overflow: "hidden",
   },
-  scanCard: {
-    backgroundColor: "#1B2A4A",
-    height: 220,
-  },
-  scanCardTitle: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  scanCardSubtitle: {
-    color: "#AEB8CC",
-    fontSize: 11,
-    marginTop: 4,
-    lineHeight: 15,
-  },
-  scanCoinPreview: {
-    marginTop: 12,
-    alignSelf: "center",
-    width: 96,
-    height: 96,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scanCoinCircleOuter: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: "#E9C77B",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scanCoinCircle: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
-    backgroundColor: "#D9B15C",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cornerBracket: {
-    position: "absolute",
-    width: 14,
-    height: 14,
-    borderColor: "#FFFFFF",
-  },
-  cornerTL: {
-    top: 0,
-    left: 0,
-    borderTopWidth: 2,
-    borderLeftWidth: 2,
-    borderTopLeftRadius: 6,
-  },
-  cornerTR: {
-    top: 0,
-    right: 0,
-    borderTopWidth: 2,
-    borderRightWidth: 2,
-    borderTopRightRadius: 6,
-  },
-  cornerBL: {
-    bottom: 0,
-    left: 0,
-    borderBottomWidth: 2,
-    borderLeftWidth: 2,
-    borderBottomLeftRadius: 6,
-  },
-  cornerBR: {
-    bottom: 0,
-    right: 0,
-    borderBottomWidth: 2,
-    borderRightWidth: 2,
-    borderBottomRightRadius: 6,
-  },
-  scanFabWrap: {
-    position: "absolute",
-    bottom: 14,
-    alignSelf: "center",
-  },
-  scanFab: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
 
-  galleryCard: {
-    backgroundColor: "#FBF1DE",
-    height: 220,
-  },
-  galleryCardTitle: {
-    color: "#3A2E1E",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  galleryCardSubtitle: {
-    color: "#9C8B6E",
-    fontSize: 11,
-    marginTop: 4,
-    lineHeight: 15,
-  },
-  galleryIconCircle: {
-    marginTop: 14,
-    alignSelf: "center",
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "#F3E3C0",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  galleryStackWrap: {
-    position: "absolute",
-    bottom: 14,
-    right: 14,
-    width: 70,
-    height: 60,
-  },
-  galleryPolaroid: {
-    position: "absolute",
-    width: 56,
-    height: 56,
-    borderRadius: 8,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  galleryPolaroidBack: {
-    right: 0,
-    bottom: 0,
-    transform: [{ rotate: "8deg" }],
-  },
-  galleryPolaroidFront: {
-    right: 10,
-    bottom: 4,
-    transform: [{ rotate: "-6deg" }],
+  fullActionImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "contain",
   },
 
   // Quick actions
