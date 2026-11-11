@@ -22,6 +22,7 @@ import {
   deleteScanRecord,
 } from "../lib/scanHistory";
 import { getCollection } from "../lib/collection";
+import HomeBannerAd from "./components/HomeBannerAd";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -487,6 +488,9 @@ export default function Index() {
             style={styles.collectionChevron}
           />
         </TouchableOpacity>
+
+        {/* AdMob banner */}
+        <HomeBannerAd />
 
         <View style={{ height: 24 }} />
       </ScrollView>

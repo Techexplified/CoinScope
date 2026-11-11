@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -26,6 +26,13 @@ import {
 } from "../lib/collection";
 import { saveImagePermanently } from "../lib/imageStorage";
 import { getFavoriteIds, toggleFavorite } from "../lib/favorites";
+import {
+  InterstitialAd,
+  AdEventType,
+  TestIds,
+} from "react-native-google-mobile-ads";
+
+import { initializeAds } from "../lib/adMob";
 
 type ScreenState =
   | { phase: "loading" }
@@ -65,6 +72,20 @@ export default function ScanResult() {
   // Collection tracking
   const [currentRecord, setCurrentRecord] = useState<ScanRecord | null>(null);
   const [isInCollection, setIsInCollection] = useState(false);
+
+  const interstitial = useMemo(
+    () =>
+      InterstitialAd.createForAdRequest(
+        __DEV__
+          ? TestIds.INTERSTITIAL
+          : "ca-app-pub-3356215401564001/2493103173",
+      ),
+    [],
+  );
+
+  const [interstitialLoaded, setInterstitialLoaded] = useState(false);
+
+  const backAfterAd = useRef(false);
 
   const checkCollectionAndFavoriteStatus = async (record: ScanRecord) => {
     const [coll, favIds] = await Promise.all([
@@ -187,13 +208,101 @@ export default function ScanResult() {
     runAnalysis(pending);
   }, [recordId]);
 
+  useEffect(() => {
+    // Don't load ads when opening an old scan.
+    if (recordId) return;
+
+    let isActive = true;
+
+    const unsubscribeLoaded = interstitial.addAdEventListener(
+      AdEventType.LOADED,
+      () => {
+        if (isActive) {
+          setInterstitialLoaded(true);
+        }
+      },
+    );
+
+    const unsubscribeClosed = interstitial.addAdEventListener(
+      AdEventType.CLOSED,
+      () => {
+        if (!isActive) return;
+
+        setInterstitialLoaded(false);
+
+        if (backAfterAd.current) {
+          backAfterAd.current = false;
+          router.back();
+        }
+      },
+    );
+
+    const unsubscribeError = interstitial.addAdEventListener(
+      AdEventType.ERROR,
+      (error) => {
+        console.warn("Interstitial ad error:", error);
+
+        if (!isActive) return;
+
+        setInterstitialLoaded(false);
+
+        if (backAfterAd.current) {
+          backAfterAd.current = false;
+          router.back();
+        }
+      },
+    );
+
+    // Initialize AdMob and load the ad.
+    void initializeAds().then((ready) => {
+      if (isActive && ready) {
+        interstitial.load();
+      }
+    });
+
+    return () => {
+      isActive = false;
+      unsubscribeLoaded();
+      unsubscribeClosed();
+      unsubscribeError();
+    };
+  }, [interstitial, recordId, router]);
+
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity hitSlop={10} onPress={() => router.back()}>
+        <TouchableOpacity
+          hitSlop={10}
+          onPress={() => {
+            // Don't show an ad for historical scans,
+            // loading screens or failed scans.
+            if (recordId || state.phase !== "ready" || !interstitialLoaded) {
+              router.back();
+              return;
+            }
+
+            backAfterAd.current = true;
+
+            try {
+              void interstitial.show().catch((error) => {
+                console.warn("Could not show interstitial:", error);
+
+                if (backAfterAd.current) {
+                  backAfterAd.current = false;
+                  router.back();
+                }
+              });
+            } catch (error) {
+              console.warn("Could not show interstitial:", error);
+
+              backAfterAd.current = false;
+              router.back();
+            }
+          }}
+        >
           <Ionicons name="arrow-back" size={24} color="#1B2A4A" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Coin Details</Text>
