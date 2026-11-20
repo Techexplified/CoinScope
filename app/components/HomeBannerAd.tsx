@@ -16,8 +16,8 @@ export default function HomeBannerAd() {
     let isMounted = true;
 
     void initializeAds().then((ready) => {
-      if (isMounted && ready) {
-        setAdsReady(true);
+      if (isMounted) {
+        setAdsReady(ready);
       }
     });
 
@@ -26,7 +26,6 @@ export default function HomeBannerAd() {
     };
   }, []);
 
-  // Keep the ad unmounted until setup is complete.
   if (!adsReady) {
     return null;
   }

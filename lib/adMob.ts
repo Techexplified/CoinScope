@@ -1,14 +1,15 @@
 import mobileAds, { AdsConsent } from "react-native-google-mobile-ads";
 
-let adsInitPromise: Promise<boolean> | null = null;
+let initializationPromise: Promise<boolean> | null = null;
 
 export function initializeAds(): Promise<boolean> {
-  if (!adsInitPromise) {
-    adsInitPromise = (async () => {
+  if (!initializationPromise) {
+    initializationPromise = (async () => {
       try {
         const consentInfo = await AdsConsent.gatherConsent();
 
         if (!consentInfo.canRequestAds) {
+          initializationPromise = null;
           return false;
         }
 
@@ -16,11 +17,11 @@ export function initializeAds(): Promise<boolean> {
         return true;
       } catch (error) {
         console.warn("AdMob initialization failed:", error);
-        adsInitPromise = null;
+        initializationPromise = null;
         return false;
       }
     })();
   }
 
-  return adsInitPromise;
+  return initializationPromise;
 }

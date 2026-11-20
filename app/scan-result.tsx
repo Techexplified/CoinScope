@@ -34,6 +34,8 @@ import {
 
 import { initializeAds } from "../lib/adMob";
 
+import CollectorInsightReward from "./components/CollectorInsightReward";
+
 type ScreenState =
   | { phase: "loading" }
   | { phase: "error"; message: string }
@@ -653,6 +655,8 @@ function ReadyContent({
           </View>
         </TouchableOpacity>
       </View>
+
+      <CollectorInsightReward analysis={analysis} />
 
       <View style={{ height: 24 }} />
     </>
