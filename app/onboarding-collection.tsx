@@ -68,7 +68,7 @@ export default function OnboardingCollectionScreen() {
       body="Export or import your coins anytime and switch between light and dark mode."
       activeIndex={1}
       buttonLabel="Get started"
-      onPressButton={() => finishOnboarding(router)}
+      onPressButton={() => router.push("/onboarding-profile")}
       onSkip={() => finishOnboarding(router)}
     />
   );
