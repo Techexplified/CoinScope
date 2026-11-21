@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 
 import {
   Coin,
@@ -17,6 +17,13 @@ import {
 function Illustration() {
   return (
     <FadeIn style={styles.illustration}>
+      {/* Soft bronze glow behind the cards (same asset as the launch screen) */}
+      <Image
+        source={require("../assets/images/splash-glow.png")}
+        style={styles.glow}
+        resizeMode="contain"
+      />
+
       {/* Front card */}
       <View style={[styles.card, styles.frontCard]}>
         <StarCoin size={108} tone="bronze" />
@@ -56,10 +63,21 @@ export default function OnboardingScanScreen() {
   );
 }
 
+const GLOW_SIZE = 460;
+const ILLUSTRATION_WIDTH = 320;
+const ILLUSTRATION_HEIGHT = 280;
+
 const styles = StyleSheet.create({
   illustration: {
-    width: 320,
-    height: 280,
+    width: ILLUSTRATION_WIDTH,
+    height: ILLUSTRATION_HEIGHT,
+  },
+  glow: {
+    position: "absolute",
+    width: GLOW_SIZE,
+    height: GLOW_SIZE,
+    left: (ILLUSTRATION_WIDTH - GLOW_SIZE) / 2,
+    top: (ILLUSTRATION_HEIGHT - GLOW_SIZE) / 2,
   },
   card: {
     position: "absolute",

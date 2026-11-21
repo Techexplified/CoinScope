@@ -10,6 +10,7 @@ import {
   StatusBar,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 
@@ -17,6 +18,18 @@ import { hasCompletedOnboarding } from "../lib/onboarding";
 import { OB_COLORS, SERIF } from "./components/OnboardingShared";
 
 const SPLASH_MIN_DURATION_MS = 2200;
+
+// The mark+text group glides up from the screen center to its final spot.
+// (It must START at the exact center to match the native splash.)
+const LIFT_FRACTION = 0.08; // of screen height
+const MARK_SIZE = 150;
+const GROUP_CENTER_BELOW_MARK_CENTER = 56; // visual center of mark+text group
+
+/** "2.0.0" -> "2.0", "2.1.3" -> "2.1.3", "2.0" -> "2.0" */
+function formatVersion(raw?: string | null): string | null {
+  if (!raw) return null;
+  return raw.replace(/^(\d+\.\d+)\.0$/, "$1");
+}
 
 // Same artwork the native splash uses (assets/images/splash-icon.png, 150dp),
 // so the handoff from native splash to this screen is pixel-identical.
@@ -33,17 +46,34 @@ function AppMark() {
 export default function SplashScreenRoute() {
   const router = useRouter();
   const appear = useRef(new Animated.Value(0)).current;
+  const lift = useRef(new Animated.Value(0)).current;
   const insets = useSafeAreaInsets();
-  const version = Constants.expoConfig?.version;
+  const { width, height } = useWindowDimensions();
+  const version = formatVersion(Constants.expoConfig?.version);
+
+  const liftDistance = Math.round(height * LIFT_FRACTION);
+  const glowSize = Math.round(width * 1.4);
+  const glowCenterY =
+    height / 2 - liftDistance + GROUP_CENTER_BELOW_MARK_CENTER;
 
   useEffect(() => {
-    Animated.timing(appear, {
-      toValue: 1,
-      duration: 700,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [appear]);
+    Animated.parallel([
+      Animated.timing(appear, {
+        toValue: 1,
+        duration: 700,
+        delay: 150,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(lift, {
+        toValue: 1,
+        duration: 700,
+        delay: 150,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [appear, lift]);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,35 +102,51 @@ export default function SplashScreenRoute() {
     >
       <StatusBar barStyle="dark-content" backgroundColor={OB_COLORS.bg} />
 
-      {/* The mark is NOT animated and sits at the exact screen center, the same
-          spot where the native splash draws it, so the handoff is seamless. */}
-      <View style={styles.markWrap} pointerEvents="none">
-        <AppMark />
-      </View>
+      {/* Soft bronze glow behind the logo + wordmark */}
+      <Animated.Image
+        source={require("../assets/images/splash-glow.png")}
+        style={{
+          position: "absolute",
+          width: glowSize,
+          height: glowSize,
+          left: (width - glowSize) / 2,
+          top: glowCenterY - glowSize / 2,
+          opacity: appear,
+        }}
+      />
 
+      {/* Logo + wordmark. They start with the logo at the exact screen center
+          (where the native splash draws it, so the handoff is seamless) and
+          then glide up to their final position. */}
       <Animated.View
+        pointerEvents="none"
         style={[
-          styles.textBlock,
+          StyleSheet.absoluteFill,
           {
-            opacity: appear,
             transform: [
               {
-                translateY: appear.interpolate({
+                translateY: lift.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [10, 0],
+                  outputRange: [0, -liftDistance],
                 }),
               },
             ],
           },
         ]}
       >
-        <Text style={styles.wordmark}>
-          <Text style={{ color: OB_COLORS.ink }}>Coin</Text>
-          <Text style={{ color: OB_COLORS.brown }}>Scope</Text>
-        </Text>
-        <Text style={styles.tagline}>
-          Scan both sides. Know its story & value.
-        </Text>
+        <View style={styles.markWrap}>
+          <AppMark />
+        </View>
+
+        <Animated.View style={[styles.textBlock, { opacity: appear }]}>
+          <Text style={styles.wordmark}>
+            <Text style={{ color: OB_COLORS.ink }}>Coin</Text>
+            <Text style={{ color: OB_COLORS.brown }}>Scope</Text>
+          </Text>
+          <Text style={styles.tagline}>
+            Scan both sides. Know its story & value.
+          </Text>
+        </Animated.View>
       </Animated.View>
 
       <Animated.View
@@ -135,12 +181,12 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: "50%",
-    marginTop: 75 + 36, // half the mark height + gap
+    marginTop: MARK_SIZE / 2 + 36, // half the mark height + gap
     alignItems: "center",
   },
   mark: {
-    width: 150,
-    height: 150,
+    width: MARK_SIZE,
+    height: MARK_SIZE,
   },
   wordmark: {
     fontFamily: SERIF,

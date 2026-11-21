@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 
 import {
   Coin,
@@ -17,6 +17,13 @@ import {
 function Illustration() {
   return (
     <FadeIn style={styles.illustration}>
+      {/* Soft bronze glow behind the coin card (same asset as the launch screen) */}
+      <Image
+        source={require("../assets/images/splash-glow.png")}
+        style={styles.glow}
+        resizeMode="contain"
+      />
+
       {/* faint card peeking from behind */}
       <View style={styles.backdropCard} />
 
@@ -74,11 +81,22 @@ export default function OnboardingCollectionScreen() {
   );
 }
 
+const GLOW_SIZE = 460;
+const ILLUSTRATION_WIDTH = 300;
+const ILLUSTRATION_HEIGHT = 284;
+
 const styles = StyleSheet.create({
   illustration: {
-    width: 300,
-    height: 284,
+    width: ILLUSTRATION_WIDTH,
+    height: ILLUSTRATION_HEIGHT,
     alignItems: "center",
+  },
+  glow: {
+    position: "absolute",
+    width: GLOW_SIZE,
+    height: GLOW_SIZE,
+    left: (ILLUSTRATION_WIDTH - GLOW_SIZE) / 2,
+    top: (ILLUSTRATION_HEIGHT - GLOW_SIZE) / 2,
   },
   backdropCard: {
     position: "absolute",
