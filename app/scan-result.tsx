@@ -492,7 +492,7 @@ function ReadyContent({
           activeOpacity={0.8}
         >
           <Ionicons
-            name={isInCollection ? "checkmark-circle" : "folder-add-outline"}
+            name={isInCollection ? "checkmark-circle" : "folder-outline"}
             size={20}
             color={isInCollection ? "#1E8A4C" : "#FFFFFF"}
           />

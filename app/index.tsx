@@ -4,8 +4,8 @@ import * as ImagePicker from "expo-image-picker";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   Alert,
-  Dimensions,
   Image,
+  Platform,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -22,149 +22,61 @@ import {
   deleteScanRecord,
 } from "../lib/scanHistory";
 import { getCollection } from "../lib/collection";
+import { getProfile, UserProfile } from "../lib/profile";
+import { SERIF, StarCoin } from "./components/OnboardingShared";
+import BottomTabBar from "./components/BottomTabBar";
 import HomeBannerAd from "./components/HomeBannerAd";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
+// ---------- Formatting Helpers ----------
 
-// ---------- Derived data helpers ----------
-
-const RARITY_BADGE_STYLES: Record<
-  string,
-  { label: string; bg: string; color: string }
-> = {
-  Common: { label: "Common", bg: "#DCF3E4", color: "#1E8A4C" },
-  Uncommon: { label: "Uncommon", bg: "#FBF0D2", color: "#B8860B" },
-  Rare: { label: "Rare", bg: "#E9E1FB", color: "#6C4FCC" },
-  "Very Rare": { label: "High Value", bg: "#FBE4D5", color: "#C2662A" },
-};
-const DEFAULT_BADGE_STYLE = {
-  label: "Notable",
-  bg: "#EFEFEF",
-  color: "#6B6B6B",
-};
-
-function averageValue(record: ScanRecord) {
-  const low = record.analysis.estimatedValueLow || 0;
-  const high = record.analysis.estimatedValueHigh || 0;
-  return (low + high) / 2;
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
 }
 
-const QUICK_ACTIONS = [
-  {
-    id: "recent",
-    label: "Recent Scans",
-    icon: "time-outline",
-    bg: "#FBEAD1",
-    color: "#D68A2C",
-  },
-  {
-    id: "collection",
-    label: "My Collection",
-    icon: "folder-outline",
-    bg: "#DCEFE1",
-    color: "#2E9C57",
-  },
-  {
-    id: "favorites",
-    label: "Favorites",
-    icon: "star-outline",
-    bg: "#EAE3FB",
-    color: "#7C5CE0",
-  },
-  // {
-  //   id: "alerts",
-  //   label: "Price Alerts",
-  //   icon: "stats-chart-outline",
-  //   bg: "#DCEBFB",
-  //   color: "#2C7FD6",
-  // },
-] as const;
+function formatCompactNumber(num: number, symbol = "₹"): string {
+  if (!num || num === 0) return "0";
+  if (num >= 10000000) return `${symbol}${(num / 10000000).toFixed(1).replace(/\.0$/, "")}Cr`;
+  if (num >= 100000) return `${symbol}${(num / 100000).toFixed(1).replace(/\.0$/, "")}L`;
+  if (num >= 1000) return `${symbol}${(num / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+  return `${symbol}${Math.round(num).toLocaleString("en-IN")}`;
+}
 
-function formatPriceRange(symbol: string, low: number, high: number) {
-  const fmt = (n: number) =>
-    `${symbol}${Math.round(n).toLocaleString("en-IN")}`;
+function formatRecentPriceRange(symbol: string, low?: number, high?: number): string {
+  const fmt = (n?: number) => {
+    if (!n || n === 0) return `${symbol}0`;
+    if (n >= 1000) return `${symbol}${(n / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+    return `${symbol}${Math.round(n).toLocaleString("en-IN")}`;
+  };
+  if (!low && !high) return `${symbol}0`;
+  if (!low) return fmt(high);
+  if (!high) return fmt(low);
   return `${fmt(low)} – ${fmt(high)}`;
 }
 
-// ---------- Small building blocks ----------
-
-function CoinPlaceholder({
-  size = 64,
-  bg = "#DDD",
-}: {
-  size?: number;
-  bg?: string;
-}) {
-  return (
-    <View
-      style={[
-        styles.coinPlaceholder,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: bg,
-        },
-      ]}
-    >
-      <Ionicons name="ellipse" size={size * 0.55} color="rgba(0,0,0,0.12)" />
-    </View>
-  );
-}
-
-function Badge({
-  label,
-  bg,
-  color,
-}: {
-  label: string;
-  bg: string;
-  color: string;
-}) {
-  return (
-    <View style={[styles.badge, { backgroundColor: bg }]}>
-      <Text style={[styles.badgeText, { color }]}>{label}</Text>
-    </View>
-  );
-}
-
-function SectionHeader({
-  title,
-  onViewAll,
-}: {
-  title: string;
-  onViewAll?: () => void;
-}) {
-  return (
-    <View style={styles.sectionHeaderRow}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <TouchableOpacity style={styles.viewAllRow} onPress={onViewAll}>
-        <Text style={styles.viewAllText}>View All</Text>
-        <Ionicons name="chevron-forward" size={14} color="#8A8A8A" />
-      </TouchableOpacity>
-    </View>
-  );
-}
-
-// ---------- Main screen ----------
+// ---------- Main Screen ----------
 
 export default function Index() {
   const router = useRouter();
   const [fullHistory, setFullHistory] = useState<ScanRecord[]>([]);
-  const [historyLoaded, setHistoryLoaded] = useState(false);
-  const recentScans = fullHistory.slice(0, 6);
   const [collection, setCollection] = useState<ScanRecord[]>([]);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
 
-  // Refresh Recent Scans every time Home comes back into focus (e.g. after
-  // returning from a scan) rather than only once on mount.
+  const recentScans = fullHistory.slice(0, 6);
+
+  // Refresh data whenever screen comes back into focus
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
-      Promise.all([getScanHistory(), getCollection()])
-        .then(([history, coll]) => {
+      Promise.all([getScanHistory(), getCollection(), getProfile()])
+        .then(([history, coll, prof]) => {
           if (isActive) {
             setFullHistory(history);
             setCollection(coll);
+            setProfile(prof);
             setHistoryLoaded(true);
           }
         })
@@ -177,11 +89,26 @@ export default function Index() {
     }, []),
   );
 
-  const trendingCoins = useMemo(() => {
-    return [...fullHistory]
-      .sort((a, b) => averageValue(b) - averageValue(a))
-      .slice(0, 6);
-  }, [fullHistory]);
+  const rawName = profile?.fullName?.trim() || "";
+  const hasName = rawName.length > 0;
+  const firstName = hasName ? rawName.split(/\s+/)[0] : "";
+
+  const collectionAvgValue = useMemo(() => {
+    return collection.reduce((sum, coin) => {
+      const low = coin.analysis?.estimatedValueLow || 0;
+      const high = coin.analysis?.estimatedValueHigh || 0;
+      return sum + (low + high) / 2;
+    }, 0);
+  }, [collection]);
+
+  const uniqueCountriesCount = useMemo(() => {
+    const set = new Set(
+      collection
+        .map((c) => c.analysis?.country?.trim())
+        .filter((c): c is string => Boolean(c)),
+    );
+    return set.size;
+  }, [collection]);
 
   const handleScanPress = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -240,10 +167,11 @@ export default function Index() {
       router.push("/scan-result");
     }
   };
+
   const handleDeleteScan = (record: ScanRecord) => {
     Alert.alert(
       "Delete Scan",
-      `Delete "${record.analysis.name}" from your recent scans?`,
+      `Delete "${record.analysis?.name || "this coin"}" from your recent scans?`,
       [
         {
           text: "Cancel",
@@ -255,11 +183,10 @@ export default function Index() {
           onPress: async () => {
             try {
               await deleteScanRecord(record.id);
-
               setFullHistory((current) =>
                 current.filter((item) => item.id !== record.id),
               );
-            } catch (err) {
+            } catch {
               Alert.alert(
                 "Error",
                 "Failed to delete this scan. Please try again.",
@@ -271,123 +198,164 @@ export default function Index() {
     );
   };
 
-  const collectionTotalLow = collection.reduce(
-    (sum, coin) => sum + (coin.analysis.estimatedValueLow || 0),
-    0,
-  );
-  const collectionTotalHigh = collection.reduce(
-    (sum, coin) => sum + (coin.analysis.estimatedValueHigh || 0),
-    0,
-  );
-
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F4EFEB" />
 
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity hitSlop={10}>
-          <Ionicons name="menu" size={26} color="#1B2A4A" />
-        </TouchableOpacity>
-
-        <View style={styles.logoWrap}>
-          <Text style={styles.logoTitle}>COIN</Text>
-          <Text style={styles.logoSubtitle}>SCOPE</Text>
-        </View>
-
-        <TouchableOpacity hitSlop={10} style={styles.bellButton}>
-          {/* <Ionicons name="notifications-outline" size={24} color="#1B2A4A" />
-          <View style={styles.bellBadge}>
-            <Text style={styles.bellBadgeText}>2</Text>
-          </View> */}
-        </TouchableOpacity>
-      </View>
-
+      {/* Main scrollable body */}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Welcome */}
-        <Text style={styles.welcomeTitle}>Welcome back, Collector!</Text>
-        <Text style={styles.welcomeSubtitle}>
-          Scan a coin to discover its story and value.
-        </Text>
+        {/* Header: Greeting & Profile Avatar */}
+        <View style={styles.headerRow}>
+          <View style={styles.greetingWrap}>
+            {hasName ? (
+              <>
+                <Text style={styles.greetingSub}>{getGreeting()},</Text>
+                <Text style={styles.greetingName}>{firstName}</Text>
+              </>
+            ) : (
+              <Text style={styles.greetingNameOnly}>Good morning</Text>
+            )}
+          </View>
 
-        {/* Primary actions */}
-        <View style={styles.primaryActionsRow}>
-          {/* Scan Coin */}
           <TouchableOpacity
-            style={styles.imageActionCard}
-            activeOpacity={0.9}
-            onPress={handleScanPress}
+            style={styles.avatarButton}
+            activeOpacity={0.8}
+            onPress={() => router.push("/onboarding-profile")}
           >
-            <Image
-              source={require("../assets/images/real-coin-gold.png")}
-              style={styles.fullActionImage}
-            />
-          </TouchableOpacity>
-
-          {/* Upload from Gallery */}
-          <TouchableOpacity
-            style={styles.imageActionCard}
-            activeOpacity={0.9}
-            onPress={handleUploadPress}
-          >
-            <Image
-              source={require("../assets/images/real-coin-rupee.png")}
-              style={styles.fullActionImage}
-            />
+            {profile?.photoUri ? (
+              <Image
+                source={{ uri: profile.photoUri }}
+                style={styles.avatarPhoto}
+              />
+            ) : hasName ? (
+              <Text style={styles.avatarLetter}>
+                {firstName.charAt(0).toUpperCase()}
+              </Text>
+            ) : (
+              <Ionicons name="person" size={20} color="#8E5E34" />
+            )}
+            <View style={styles.avatarBadge}>
+              <Ionicons name="ellipsis-vertical" size={9} color="#FFFFFF" />
+            </View>
           </TouchableOpacity>
         </View>
 
-        {/* Quick actions */}
-        <View style={styles.quickActionsRow}>
-          {QUICK_ACTIONS.map((action) => (
+        {/* Hero Card: "Identify any coin" */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroLeft}>
+            <Text style={styles.heroTitle}>Identify any coin</Text>
+            <Text style={styles.heroSubtitle}>
+              Scan front & back for{"\n"}the most accurate match
+            </Text>
+
             <TouchableOpacity
-              key={action.id}
-              style={styles.quickActionItem}
-              activeOpacity={0.7}
-              onPress={() => {
-                if (action.id === "collection") router.push("/collection");
-                if (action.id === "favorites") router.push("/favorites");
-                if (action.id === "recent") router.push("/recent-scans");
-              }}
+              style={styles.startScanButton}
+              activeOpacity={0.85}
+              onPress={handleScanPress}
             >
-              <View
-                style={[styles.quickActionIcon, { backgroundColor: action.bg }]}
-              >
-                <Ionicons
-                  name={action.icon as any}
-                  size={20}
-                  color={action.color}
-                />
-              </View>
-              <Text style={styles.quickActionLabel}>{action.label}</Text>
+              <Ionicons
+                name="camera"
+                size={17}
+                color="#22201C"
+                style={styles.startScanIcon}
+              />
+              <Text style={styles.startScanText}>Start scan</Text>
             </TouchableOpacity>
-          ))}
+
+            <TouchableOpacity
+              style={styles.heroFooterRow}
+              activeOpacity={0.7}
+              onPress={handleUploadPress}
+            >
+              <Ionicons
+                name="sync"
+                size={13}
+                color="#6F685E"
+                style={styles.heroFooterIcon}
+              />
+              <Text style={styles.heroFooterText}>
+                Back side optional · Gallery inside
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.heroRight}>
+            <View style={styles.viewfinderBox}>
+              <View style={[styles.cornerBracket, styles.bracketTL]} />
+              <View style={[styles.cornerBracket, styles.bracketTR]} />
+              <View style={[styles.cornerBracket, styles.bracketBL]} />
+              <View style={[styles.cornerBracket, styles.bracketBR]} />
+              <StarCoin size={74} tone="bronze" year="1985" />
+            </View>
+          </View>
         </View>
 
-        {/* Recent Scans */}
-        <SectionHeader
-          title="Recent Scans"
-          onViewAll={() => router.push("/recent-scans")}
-        />
+        {/* Your collection section */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionTitle}>Your collection</Text>
+        </View>
+
+        <View style={styles.statsRow}>
+          {/* Coins Count */}
+          <TouchableOpacity
+            style={styles.statCard}
+            activeOpacity={0.8}
+            onPress={() => router.push("/collection")}
+          >
+            <Text style={styles.statNumber}>{collection.length}</Text>
+            <Text style={styles.statLabel}>Coins</Text>
+          </TouchableOpacity>
+
+          {/* Estimated Value */}
+          <TouchableOpacity
+            style={styles.statCard}
+            activeOpacity={0.8}
+            onPress={() => router.push("/collection")}
+          >
+            <Text style={[styles.statNumber, styles.statNumberBrown]}>
+              {collection.length === 0
+                ? "0"
+                : formatCompactNumber(collectionAvgValue, "₹")}
+            </Text>
+            <Text style={styles.statLabel}>Est. value</Text>
+          </TouchableOpacity>
+
+          {/* Countries Count */}
+          <TouchableOpacity
+            style={styles.statCard}
+            activeOpacity={0.8}
+            onPress={() => router.push("/collection")}
+          >
+            <Text style={styles.statNumber}>{uniqueCountriesCount}</Text>
+            <Text style={styles.statLabel}>Countries</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Recent Scans section */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionTitle}>Recent scans</Text>
+          {fullHistory.length > 6 && (
+            <TouchableOpacity onPress={() => router.push("/recent-scans")}>
+              <Text style={styles.viewAllText}>View all</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
         {recentScans.length === 0 ? (
           <View style={styles.emptyRecentCard}>
-            <Ionicons name="scan-outline" size={22} color="#C9963B" />
+            <Text style={styles.emptyRecentZero}>0</Text>
             <Text style={styles.emptyRecentText}>
               {historyLoaded
-                ? "No scans yet. Scan or upload a coin to get started."
+                ? "No scans yet"
                 : "Loading your scans…"}
             </Text>
           </View>
         ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalListContent}
-          >
+          <View style={styles.recentList}>
             {recentScans.map((record) => (
               <TouchableOpacity
                 key={record.id}
@@ -399,411 +367,428 @@ export default function Index() {
                     params: { recordId: record.id },
                   })
                 }
+                onLongPress={() => handleDeleteScan(record)}
               >
-                <TouchableOpacity
-                  style={styles.recentCardMenu}
-                  hitSlop={8}
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    handleDeleteScan(record);
-                  }}
-                >
-                  <Ionicons
-                    name="ellipsis-vertical"
-                    size={14}
-                    color="#B0B0B0"
-                  />
-                </TouchableOpacity>
                 {record.imageUri ? (
                   <Image
                     source={{ uri: record.imageUri }}
                     style={styles.recentCardImage}
                   />
                 ) : (
-                  <CoinPlaceholder size={64} bg="#EDEDED" />
+                  <View style={styles.recentCoinFallback}>
+                    <StarCoin
+                      size={40}
+                      tone="silver"
+                      year={record.analysis.year || "1985"}
+                    />
+                  </View>
                 )}
-                <Text style={styles.recentCardTitle} numberOfLines={1}>
-                  {record.analysis.name}
-                </Text>
-                <Text style={styles.recentCardSubtitle} numberOfLines={1}>
-                  {record.analysis.country} • {record.analysis.year}
-                </Text>
-                <Text style={styles.recentCardPrice} numberOfLines={1}>
-                  {formatPriceRange(
-                    record.analysis.currencySymbol,
-                    record.analysis.estimatedValueLow,
-                    record.analysis.estimatedValueHigh,
-                  )}
-                </Text>
+
+                <View style={styles.recentCardInfo}>
+                  <Text style={styles.recentCardName} numberOfLines={1}>
+                    {record.analysis.name || "Unknown Coin"}
+                  </Text>
+                  <View style={styles.recentMetaRow}>
+                    <Text style={styles.recentCardSubtitle} numberOfLines={1}>
+                      {record.analysis.country || "Coin"}
+                      {record.analysis.year ? ` · ${record.analysis.year}` : ""}
+                    </Text>
+                    {record.analysis.rarity ? (
+                      <View style={styles.sidesBadge}>
+                        <Text style={styles.sidesBadgeText}>
+                          {record.analysis.rarity === "Common"
+                            ? "2 sides"
+                            : record.analysis.rarity}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+
+                <View style={styles.recentPriceWrap}>
+                  <Text style={styles.recentCardPrice} numberOfLines={1}>
+                    {formatRecentPriceRange(
+                      record.analysis.currencySymbol || "₹",
+                      record.analysis.estimatedValueLow,
+                      record.analysis.estimatedValueHigh,
+                    )}
+                  </Text>
+                </View>
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </View>
         )}
 
-        {/* My Collection banner */}
-        <TouchableOpacity
-          style={styles.collectionBanner}
-          activeOpacity={0.85}
-          onPress={() => router.push("/collection")}
-        >
-          <View style={styles.collectionIconCircle}>
-            <Ionicons name="gift-outline" size={22} color="#FFFFFF" />
-          </View>
-          <View style={styles.collectionTextWrap}>
-            <Text style={styles.collectionTitle}>My Collection</Text>
-            <Text style={styles.collectionSubtitle}>
-              {collection.length} Coins
-            </Text>
-            <Text style={styles.collectionValue}>
-              Total Est. Value{"  "}
-              <Text style={styles.collectionValueAmount}>
-                {formatPriceRange("₹", collectionTotalLow, collectionTotalHigh)}
-              </Text>
-            </Text>
-          </View>
-          <View style={styles.collectionStack}>
-            <View
-              style={[
-                styles.stackCoin,
-                { bottom: 0, backgroundColor: "#D9B15C" },
-              ]}
-            />
-            <View
-              style={[
-                styles.stackCoin,
-                { bottom: 8, left: 10, backgroundColor: "#C9963B" },
-              ]}
-            />
-            <View
-              style={[
-                styles.stackCoin,
-                { bottom: 16, left: 20, backgroundColor: "#B7C0C7" },
-              ]}
-            />
-          </View>
-          <Ionicons
-            name="chevron-forward"
-            size={18}
-            color="#2E9C57"
-            style={styles.collectionChevron}
-          />
-        </TouchableOpacity>
-
         {/* AdMob banner */}
-        <HomeBannerAd />
-
-        <View style={{ height: 24 }} />
+        <View style={styles.adWrap}>
+          <HomeBannerAd />
+        </View>
       </ScrollView>
+
+      {/* Docked bottom tab bar */}
+      <BottomTabBar active="home" onScanPress={handleScanPress} />
     </SafeAreaView>
   );
 }
 
 // ---------- Styles ----------
 
-const CARD_GAP = 12;
-const CARD_WIDTH = (SCREEN_WIDTH - 20 * 2 - CARD_GAP) / 2;
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  logoWrap: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  logoTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#1B2A4A",
-    letterSpacing: 3,
-  },
-  logoSubtitle: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: "#C9963B",
-    letterSpacing: 1.5,
-    marginTop: -2,
-  },
-  bellButton: {
-    position: "relative",
-  },
-  bellBadge: {
-    position: "absolute",
-    top: -4,
-    right: -6,
-    backgroundColor: "#E8A23A",
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 3,
-  },
-  bellBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "700",
+    backgroundColor: "#F4EFEB",
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingBottom: 8,
-  },
-  welcomeTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#1B2A4A",
-    marginTop: 8,
-  },
-  welcomeSubtitle: {
-    fontSize: 13,
-    color: "#8A8A8A",
-    marginTop: 4,
-    marginBottom: 16,
+    paddingTop: 10,
+    paddingBottom: 16,
   },
 
-  // Primary action cards
-
-  primaryActionsRow: {
+  // Header
+  headerRow: {
     flexDirection: "row",
-    gap: CARD_GAP,
-  },
-
-  imageActionCard: {
-    width: CARD_WIDTH,
-    aspectRatio: 0.8,
-    borderRadius: 20,
-    overflow: "hidden",
-  },
-
-  fullActionImage: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "contain",
-  },
-
-  // Quick actions
-  quickActionsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    backgroundColor: "#FAFAFA",
-    borderRadius: 18,
-    paddingVertical: 16,
-    paddingHorizontal: 8,
-    marginTop: 16,
-  },
-  quickActionItem: {
     alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16,
+    paddingTop: 4,
+  },
+  greetingWrap: {
     flex: 1,
   },
-  quickActionIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  greetingSub: {
+    fontFamily: SERIF,
+    fontSize: 14,
+    color: "#7D756B",
+    marginBottom: 2,
+  },
+  greetingName: {
+    fontFamily: SERIF,
+    fontSize: 26,
+    fontWeight: "700",
+    color: "#22201C",
+    letterSpacing: 0.2,
+  },
+  greetingNameOnly: {
+    fontFamily: SERIF,
+    fontSize: 24,
+    fontWeight: "700",
+    color: "#22201C",
+  },
+  avatarButton: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#FAF7F2",
+    borderWidth: 1.5,
+    borderColor: "#B0865E",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 6,
+    position: "relative",
   },
-  quickActionLabel: {
-    fontSize: 10.5,
-    color: "#4A4A4A",
-    fontWeight: "500",
-    textAlign: "center",
+  avatarPhoto: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 23,
+  },
+  avatarLetter: {
+    fontFamily: SERIF,
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#8E5E34",
+  },
+  avatarBadge: {
+    position: "absolute",
+    bottom: -2,
+    right: -2,
+    width: 15,
+    height: 15,
+    borderRadius: 7.5,
+    backgroundColor: "#91603A",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: "#F4EFEB",
   },
 
-  // Section header
+  // Hero Card
+  heroCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#DCE5E3",
+    borderRadius: 24,
+    paddingVertical: 18,
+    paddingHorizontal: 18,
+    marginBottom: 22,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.7)",
+    ...Platform.select({
+      ios: {
+        shadowColor: "#2F4858",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.08,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  heroLeft: {
+    flex: 1,
+    paddingRight: 10,
+  },
+  heroTitle: {
+    fontFamily: SERIF,
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#22201C",
+    letterSpacing: 0.2,
+  },
+  heroSubtitle: {
+    fontSize: 12.5,
+    color: "#625B52",
+    lineHeight: 17,
+    marginTop: 5,
+  },
+  startScanButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: "#AF7A4D",
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    marginTop: 14,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#4B280A",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.16,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  startScanIcon: {
+    marginRight: 6,
+  },
+  startScanText: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#22201C",
+  },
+  heroFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 12,
+  },
+  heroFooterIcon: {
+    marginRight: 5,
+  },
+  heroFooterText: {
+    fontSize: 11,
+    color: "#6F685E",
+  },
+  heroRight: {
+    width: 96,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  viewfinderBox: {
+    width: 90,
+    height: 90,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  cornerBracket: {
+    position: "absolute",
+    width: 16,
+    height: 16,
+    borderColor: "#849695",
+  },
+  bracketTL: {
+    top: 0,
+    left: 0,
+    borderTopWidth: 2.5,
+    borderLeftWidth: 2.5,
+    borderTopLeftRadius: 6,
+  },
+  bracketTR: {
+    top: 0,
+    right: 0,
+    borderTopWidth: 2.5,
+    borderRightWidth: 2.5,
+    borderTopRightRadius: 6,
+  },
+  bracketBL: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 2.5,
+    borderLeftWidth: 2.5,
+    borderBottomLeftRadius: 6,
+  },
+  bracketBR: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 2.5,
+    borderRightWidth: 2.5,
+    borderBottomRightRadius: 6,
+  },
+
+  // Sections
   sectionHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 22,
-    marginBottom: 12,
+    marginBottom: 10,
+    marginTop: 4,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontFamily: SERIF,
+    fontSize: 17.5,
     fontWeight: "700",
-    color: "#1B2A4A",
-  },
-  viewAllRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
+    color: "#22201C",
   },
   viewAllText: {
     fontSize: 12,
-    color: "#8A8A8A",
-    fontWeight: "500",
+    color: "#8E5E34",
+    fontWeight: "600",
   },
 
-  horizontalListContent: {
-    gap: 12,
-    paddingRight: 8,
+  // Your collection stats
+  statsRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 22,
   },
-
-  // Recent scans cards
-  recentCard: {
-    width: 110,
-    backgroundColor: "#FAFAFA",
+  statCard: {
+    flex: 1,
+    backgroundColor: "#FAF7F2",
     borderRadius: 16,
-    padding: 12,
-    alignItems: "flex-start",
+    borderWidth: 1,
+    borderColor: "#E6DFD3",
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  recentCardMenu: {
-    position: "absolute",
-    top: 8,
-    right: 8,
+  statNumber: {
+    fontFamily: SERIF,
+    fontSize: 19,
+    fontWeight: "700",
+    color: "#22201C",
+  },
+  statNumberBrown: {
+    color: "#8E5E34",
+  },
+  statLabel: {
+    fontSize: 11,
+    color: "#8A8276",
+    marginTop: 4,
+  },
+
+  // Recent scans
+  recentList: {
+    gap: 10,
+    marginBottom: 16,
+  },
+  recentCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FAF7F2",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E6DFD3",
+    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
   recentCardImage: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    marginBottom: 8,
-    alignSelf: "center",
-    backgroundColor: "#EDEDED",
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#EFEBE4",
   },
-  emptyRecentCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: "#FAFAFA",
-    borderRadius: 16,
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-  },
-  emptyRecentText: {
-    flex: 1,
-    fontSize: 12.5,
-    color: "#8A8A8A",
-    lineHeight: 18,
-  },
-  coinPlaceholder: {
+  recentCoinFallback: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 8,
-    alignSelf: "center",
   },
-  recentCardTitle: {
-    fontSize: 12.5,
+  recentCardInfo: {
+    flex: 1,
+    paddingHorizontal: 12,
+  },
+  recentCardName: {
+    fontFamily: SERIF,
+    fontSize: 14.5,
     fontWeight: "700",
-    color: "#1B2A4A",
-    marginTop: 4,
+    color: "#22201C",
+  },
+  recentMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 2,
   },
   recentCardSubtitle: {
-    fontSize: 10.5,
-    color: "#9A9A9A",
-    marginTop: 2,
+    fontSize: 11,
+    color: "#8A8276",
+  },
+  sidesBadge: {
+    backgroundColor: "#F2E8DC",
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 4,
+  },
+  sidesBadgeText: {
+    fontSize: 9.5,
+    fontWeight: "600",
+    color: "#8E5E34",
+  },
+  recentPriceWrap: {
+    alignItems: "flex-end",
   },
   recentCardPrice: {
-    fontSize: 11,
-    color: "#2E9C57",
-    fontWeight: "600",
-    marginTop: 4,
+    fontFamily: SERIF,
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#8E5E34",
   },
-
-  // Collection banner
-  collectionBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#E4F5E8",
-    borderRadius: 18,
-    padding: 16,
-    marginTop: 20,
-    overflow: "hidden",
-  },
-  collectionIconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#2E9C57",
+  emptyRecentCard: {
+    backgroundColor: "#FAF7F2",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E6DFD3",
+    paddingVertical: 20,
+    paddingHorizontal: 16,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginBottom: 16,
   },
-  collectionTextWrap: {
-    flex: 1,
-  },
-  collectionTitle: {
-    fontSize: 14,
+  emptyRecentZero: {
+    fontFamily: SERIF,
+    fontSize: 22,
     fontWeight: "700",
-    color: "#1B2A4A",
+    color: "#22201C",
+    marginBottom: 4,
   },
-  collectionSubtitle: {
+  emptyRecentText: {
     fontSize: 12,
-    color: "#6B8F76",
-    marginTop: 2,
-  },
-  collectionValue: {
-    fontSize: 11,
-    color: "#6B8F76",
-    marginTop: 4,
-  },
-  collectionValueAmount: {
-    color: "#1E8A4C",
-    fontWeight: "700",
-  },
-  collectionStack: {
-    width: 50,
-    height: 40,
-    marginRight: 6,
-  },
-  stackCoin: {
-    position: "absolute",
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: "#E4F5E8",
-  },
-  collectionChevron: {
-    marginLeft: 4,
+    color: "#8A8276",
   },
 
-  // Trending coins
-  trendingCard: {
-    width: 96,
-    backgroundColor: "#FAFAFA",
-    borderRadius: 16,
-    padding: 10,
+  // Ad
+  adWrap: {
+    marginTop: 8,
     alignItems: "center",
-  },
-  trendingCardImage: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "#EDEDED",
-  },
-  badge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginBottom: 8,
-  },
-  badgeText: {
-    fontSize: 8.5,
-    fontWeight: "700",
-  },
-  trendingCardTitle: {
-    fontSize: 11.5,
-    fontWeight: "700",
-    color: "#1B2A4A",
-    marginTop: 6,
-    textAlign: "center",
-  },
-  trendingCardSubtitle: {
-    fontSize: 10,
-    color: "#9A9A9A",
-    marginTop: 2,
   },
 });

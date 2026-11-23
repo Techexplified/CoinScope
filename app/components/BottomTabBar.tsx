@@ -1,76 +1,96 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-export type TabKey = "home" | "collection" | "scan" | "explore" | "profile";
+export type TabKey = "home" | "scan" | "collection" | "explore" | "profile";
 
-const TABS: {
-  key: TabKey;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  route: string;
-}[] = [
-  { key: "home", label: "Home", icon: "home", route: "/" },
-  {
-    key: "collection",
-    label: "Collection",
-    icon: "layers-outline",
-    route: "/collection",
-  },
-  { key: "scan", label: "Scan", icon: "camera", route: "/" },
-  {
-    key: "explore",
-    label: "Explore",
-    icon: "compass-outline",
-    route: "/explore",
-  },
-  {
-    key: "profile",
-    label: "Profile",
-    icon: "person-outline",
-    route: "/profile",
-  },
-];
+interface BottomTabBarProps {
+  active: TabKey;
+  onScanPress?: () => void;
+}
 
-export default function BottomTabBar({ active }: { active: TabKey }) {
+export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  const handleTabPress = (tabKey: TabKey) => {
+    if (tabKey === "home") {
+      router.push("/");
+    } else if (tabKey === "scan") {
+      if (onScanPress) {
+        onScanPress();
+      } else {
+        router.push("/");
+      }
+    } else if (tabKey === "collection") {
+      router.push("/collection");
+    }
+  };
 
   return (
-    <View style={styles.tabBar}>
-      {TABS.map((tab) => {
-        const isActive = tab.key === active;
-        const isCenter = tab.key === "scan";
+    <View
+      style={[
+        styles.tabBar,
+        {
+          paddingBottom: Math.max(insets.bottom, 12),
+        },
+      ]}
+    >
+      {/* Home Tab */}
+      <TouchableOpacity
+        style={styles.tabItem}
+        activeOpacity={0.7}
+        onPress={() => handleTabPress("home")}
+      >
+        <Ionicons
+          name={active === "home" ? "home" : "home-outline"}
+          size={22}
+          color={active === "home" ? "#986138" : "#8A8276"}
+        />
+        <Text
+          style={[
+            styles.tabLabel,
+            active === "home" && styles.tabLabelActive,
+          ]}
+        >
+          Home
+        </Text>
+      </TouchableOpacity>
 
-        return (
-          <TouchableOpacity
-            key={tab.key}
-            style={styles.tabItem}
-            activeOpacity={0.7}
-            onPress={() => router.push(tab.route as any)}
-          >
-            {isCenter ? (
-              <View style={styles.tabCenterCircle}>
-                <Ionicons name={tab.icon} size={22} color="#FFFFFF" />
-              </View>
-            ) : (
-              <Ionicons
-                name={tab.icon}
-                size={22}
-                color={isActive ? "#C9963B" : "#9A9A9A"}
-              />
-            )}
-            <Text
-              style={[
-                styles.tabLabel,
-                (isActive || isCenter) && styles.tabLabelActive,
-              ]}
-            >
-              {tab.label}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
+      {/* Center Scan Tab */}
+      <TouchableOpacity
+        style={styles.centerTabItem}
+        activeOpacity={0.85}
+        onPress={() => handleTabPress("scan")}
+      >
+        <View style={styles.centerButtonOuter}>
+          <Ionicons name="camera-outline" size={22} color="#22201C" />
+        </View>
+        <Text style={styles.centerLabel}>Scan</Text>
+      </TouchableOpacity>
+
+      {/* Collection Tab */}
+      <TouchableOpacity
+        style={styles.tabItem}
+        activeOpacity={0.7}
+        onPress={() => handleTabPress("collection")}
+      >
+        <Ionicons
+          name={active === "collection" ? "layers" : "layers-outline"}
+          size={22}
+          color={active === "collection" ? "#986138" : "#8A8276"}
+        />
+        <Text
+          style={[
+            styles.tabLabel,
+            active === "collection" && styles.tabLabelActive,
+          ]}
+        >
+          Collection
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -79,35 +99,60 @@ const styles = StyleSheet.create({
   tabBar: {
     flexDirection: "row",
     justifyContent: "space-around",
-    alignItems: "flex-start",
-    paddingTop: 10,
-    paddingBottom: 18,
-    backgroundColor: "#FFFFFF",
+    alignItems: "flex-end",
+    backgroundColor: "#F4EFEB",
     borderTopWidth: 1,
-    borderTopColor: "#F0F0F0",
+    borderTopColor: "#E6DFD3",
+    paddingTop: 8,
   },
   tabItem: {
-    alignItems: "center",
-    minWidth: 56,
-  },
-  tabLabel: {
-    fontSize: 10,
-    color: "#9A9A9A",
-    marginTop: 4,
-  },
-  tabLabelActive: {
-    color: "#C9963B",
-    fontWeight: "600",
-  },
-  tabCenterCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#C9963B",
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: -22,
-    borderWidth: 4,
-    borderColor: "#FFFFFF",
+    paddingVertical: 4,
+  },
+  tabLabel: {
+    fontSize: 10.5,
+    color: "#8A8276",
+    fontWeight: "500",
+    marginTop: 3,
+  },
+  tabLabelActive: {
+    color: "#986138",
+    fontWeight: "700",
+  },
+  centerTabItem: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: -20,
+  },
+  centerButtonOuter: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#A87A4F",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3.5,
+    borderColor: "#F4EFEB",
+    ...Platform.select({
+      ios: {
+        shadowColor: "#3B2410",
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 4,
+      },
+      default: {},
+    }),
+  },
+  centerLabel: {
+    fontSize: 10.5,
+    color: "#986138",
+    fontWeight: "600",
+    marginTop: 2,
   },
 });

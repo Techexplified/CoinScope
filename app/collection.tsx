@@ -129,8 +129,9 @@ export default function CollectionScreen() {
     // Count coins added in the current month
     const now = new Date();
     const thisMonthCoins = collection.filter((item) => {
-      if (!item.createdAt) return false;
-      const created = new Date(item.createdAt);
+      const timestamp = (item as any).createdAt || item.scannedAt;
+      if (!timestamp) return false;
+      const created = new Date(timestamp);
       return (
         created.getMonth() === now.getMonth() &&
         created.getFullYear() === now.getFullYear()
