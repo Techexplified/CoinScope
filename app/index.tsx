@@ -26,6 +26,7 @@ import { getProfile, UserProfile } from "../lib/profile";
 import { SERIF, StarCoin } from "./components/OnboardingShared";
 import BottomTabBar from "./components/BottomTabBar";
 import HomeBannerAd from "./components/HomeBannerAd";
+import ProfileMenuSheet from "./components/ProfileMenuSheet";
 
 // ---------- Formatting Helpers ----------
 
@@ -64,6 +65,7 @@ export default function Index() {
   const [collection, setCollection] = useState<ScanRecord[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [profileMenuVisible, setProfileMenuVisible] = useState(false);
 
   const recentScans = fullHistory.slice(0, 6);
 
@@ -224,7 +226,7 @@ export default function Index() {
           <TouchableOpacity
             style={styles.avatarButton}
             activeOpacity={0.8}
-            onPress={() => router.push("/onboarding-profile")}
+            onPress={() => setProfileMenuVisible(true)}
           >
             {profile?.photoUri ? (
               <Image
@@ -427,6 +429,31 @@ export default function Index() {
 
       {/* Docked bottom tab bar */}
       <BottomTabBar active="home" onScanPress={handleScanPress} />
+
+      {/* Profile menu bottom sheet */}
+      <ProfileMenuSheet
+        visible={profileMenuVisible}
+        onClose={() => setProfileMenuVisible(false)}
+        profile={profile}
+        downloadsCount={collection.length}
+        onPressProfile={() => {
+          setProfileMenuVisible(false);
+          router.push("/onboarding-profile");
+        }}
+        onPressDownloads={() => {
+          setProfileMenuVisible(false);
+          router.push("/collection");
+        }}
+        onPressAppearance={() => {
+          Alert.alert("Appearance", "Theme preference is currently set to Light mode.");
+        }}
+        onPressHelp={() => {
+          Alert.alert(
+            "CoinScope Help",
+            "For support, feedback, or coin grading inquiries, please reach out to us at support@coinscope.app",
+          );
+        }}
+      />
     </SafeAreaView>
   );
 }
