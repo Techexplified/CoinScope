@@ -11,6 +11,7 @@ import {
   AppState,
   Linking,
   Modal,
+  Pressable,
   StatusBar,
   StyleSheet,
   Text,
@@ -47,6 +48,14 @@ type Shot = {
 };
 
 const MAX_EDGE = 1024;
+
+const HELP_ROWS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
+  { icon: "camera-outline", text: "Shutter: photograph the front" },
+  { icon: "sync-outline", text: "Flip the coin, capture the back" },
+  { icon: "image-outline", text: "Gallery: pick from phone photos" },
+  { icon: "bulb-outline", text: "Bright light, coin flat, no glare" },
+  { icon: "flash-outline", text: "Flash: torch on or off" },
+];
 
 // The preview is a square "cover" crop of the camera stream, so the photo is
 // cropped to the same centered square before it goes to the analysis step.
@@ -88,7 +97,8 @@ export default function ScanScreen() {
   const { width } = useWindowDimensions();
   const cameraRef = useRef<CameraView>(null);
 
-  const [permission, requestPermission, getPermission] = useCameraPermissions();
+  const [permission, requestPermission, getPermission] =
+    useCameraPermissions();
 
   const [side, setSide] = useState<Side>("front");
   const [front, setFront] = useState<Shot | null>(null);
@@ -96,9 +106,32 @@ export default function ScanScreen() {
   const [flashOn, setFlashOn] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [helpVisible, setHelpVisible] = useState(false);
+
+  const askedRef = useRef(false);
+  const prevGrantedRef = useRef<boolean | null>(null);
 
   const frameSize = Math.min(width - 64, 330);
   const needsPermission = permission !== null && !permission.granted;
+
+  // Ask for camera access once, right when the screen opens. This is the
+  // system's own prompt, so the user only ever sees one permission dialog.
+  useEffect(() => {
+    if (!permission || permission.granted || askedRef.current) return;
+    if (!permission.canAskAgain) return;
+    askedRef.current = true;
+    void requestPermission();
+  }, [permission, requestPermission]);
+
+  // Show "How scanning works" right after access is granted (not on later
+  // visits where access was already given).
+  useEffect(() => {
+    if (permission === null) return;
+    if (prevGrantedRef.current === false && permission.granted) {
+      setHelpVisible(true);
+    }
+    prevGrantedRef.current = permission.granted;
+  }, [permission]);
 
   // Pick up a permission change made in system settings.
   useEffect(() => {
@@ -178,13 +211,6 @@ export default function ScanScreen() {
     }
   };
 
-  const showHelp = () => {
-    Alert.alert(
-      "Scanning tips",
-      "• Use good, even light\n• Keep the coin flat in the frame\n• Avoid glare and reflections\n• Scanning both sides gives the most accurate match",
-    );
-  };
-
   const onAllowCamera = async () => {
     if (permission && !permission.canAskAgain) {
       // The system won't show its prompt again, so send them to settings.
@@ -214,7 +240,7 @@ export default function ScanScreen() {
           <TouchableOpacity
             style={styles.roundButton}
             activeOpacity={0.8}
-            onPress={showHelp}
+            onPress={() => setHelpVisible(true)}
             accessibilityLabel="Help"
           >
             <Ionicons name="help" size={22} color={C.white} />
@@ -270,7 +296,9 @@ export default function ScanScreen() {
 
         {/* Viewfinder */}
         <View style={styles.viewfinderArea}>
-          <View style={[styles.frame, { width: frameSize, height: frameSize }]}>
+          <View
+            style={[styles.frame, { width: frameSize, height: frameSize }]}
+          >
             {permission?.granted ? (
               <CameraView
                 ref={cameraRef}
@@ -283,6 +311,24 @@ export default function ScanScreen() {
             ) : (
               <View style={styles.cameraPlaceholder}>
                 <Ionicons name="camera-outline" size={40} color="#3A4442" />
+                {needsPermission && (
+                  <>
+                    <Text style={styles.placeholderText}>
+                      Camera access is off
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.placeholderButton}
+                      activeOpacity={0.85}
+                      onPress={onAllowCamera}
+                    >
+                      <Text style={styles.placeholderButtonText}>
+                        {permission?.canAskAgain
+                          ? "Allow camera"
+                          : "Open settings"}
+                      </Text>
+                    </TouchableOpacity>
+                  </>
+                )}
               </View>
             )}
 
@@ -387,53 +433,39 @@ export default function ScanScreen() {
         </View>
       </SafeAreaView>
 
-      {/* Camera permission popup */}
+      {/* How scanning works */}
       <Modal
-        visible={needsPermission}
+        visible={helpVisible}
         transparent
-        animationType="fade"
+        animationType="slide"
         statusBarTranslucent
-        onRequestClose={() => router.back()}
+        onRequestClose={() => setHelpVisible(false)}
       >
-        <View style={styles.dialogBackdrop}>
-          <View style={styles.dialog}>
-            <Ionicons name="camera-outline" size={26} color={C.copperDark} />
-            <Text style={styles.dialogTitle}>
-              Allow CoinScope to take pictures and record video?
-            </Text>
+        <View style={styles.sheetBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setHelpVisible(false)}
+          />
+          <View style={styles.sheet}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>How scanning works</Text>
+
+            {HELP_ROWS.map((row) => (
+              <View key={row.text} style={styles.sheetRow}>
+                <View style={styles.sheetIconTile}>
+                  <Ionicons name={row.icon} size={20} color={C.copperDark} />
+                </View>
+                <Text style={styles.sheetRowText}>{row.text}</Text>
+              </View>
+            ))}
 
             <TouchableOpacity
-              style={styles.dialogButton}
-              activeOpacity={0.8}
-              onPress={onAllowCamera}
+              style={styles.gotItButton}
+              activeOpacity={0.85}
+              onPress={() => setHelpVisible(false)}
             >
-              <Text style={styles.dialogButtonText}>While using the app</Text>
+              <Text style={styles.gotItText}>Got it</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.dialogButton}
-              activeOpacity={0.8}
-              onPress={onAllowCamera}
-            >
-              <Text style={styles.dialogButtonText}>Only this time</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.dialogButton}
-              activeOpacity={0.8}
-              onPress={() => router.back()}
-            >
-              <Text style={styles.dialogButtonText}>Don’t allow</Text>
-            </TouchableOpacity>
-
-            <View style={styles.dialogInfoRow}>
-              <Ionicons
-                name="information-circle-outline"
-                size={15}
-                color="#6F685E"
-              />
-              <Text style={styles.dialogInfoText}>
-                Needed to photograph both coin sides
-              </Text>
-            </View>
           </View>
         </View>
       </Modal>
@@ -678,58 +710,86 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
 
-  // Permission popup
-  dialogBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 28,
-  },
-  dialog: {
-    width: "100%",
-    maxWidth: 380,
-    backgroundColor: C.dialog,
-    borderRadius: 28,
-    paddingVertical: 24,
-    paddingHorizontal: 18,
-    alignItems: "center",
-  },
-  dialogTitle: {
+  // Camera access off
+  placeholderText: {
     fontFamily: SERIF,
-    fontSize: 17,
-    lineHeight: 24,
-    color: "#22201C",
-    textAlign: "center",
+    fontSize: 14,
+    color: C.muted,
     marginTop: 12,
-    marginBottom: 18,
-    paddingHorizontal: 12,
   },
-  dialogButton: {
-    width: "100%",
-    backgroundColor: C.dialogButton,
-    borderRadius: 22,
-    paddingVertical: 16,
-    alignItems: "center",
-    marginBottom: 8,
+  placeholderButton: {
+    backgroundColor: C.copper,
+    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    marginTop: 14,
   },
-  dialogButtonText: {
-    fontFamily: SERIF,
-    fontSize: 15,
+  placeholderButtonText: {
+    fontSize: 13.5,
     fontWeight: "700",
-    color: C.copperDark,
+    color: "#22201C",
   },
-  dialogInfoRow: {
+
+  // How scanning works sheet
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    justifyContent: "flex-end",
+  },
+  sheet: {
+    backgroundColor: "#F1ECE4",
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 24,
+    paddingTop: 10,
+    paddingBottom: 28,
+  },
+  sheetHandle: {
+    alignSelf: "center",
+    width: 44,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "#CFC6BA",
+    marginBottom: 18,
+  },
+  sheetTitle: {
+    fontFamily: SERIF,
+    fontSize: 21,
+    fontWeight: "700",
+    color: "#22201C",
+    marginBottom: 14,
+  },
+  sheetRow: {
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 6,
-    marginTop: 8,
-    paddingHorizontal: 8,
+    paddingVertical: 7,
   },
-  dialogInfoText: {
+  sheetIconTile: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: "#E7DFD3",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 14,
+  },
+  sheetRowText: {
+    flex: 1,
     fontFamily: SERIF,
-    fontSize: 12.5,
-    color: "#6F685E",
+    fontSize: 15,
+    color: "#22201C",
+  },
+  gotItButton: {
+    backgroundColor: "#91603A",
+    borderRadius: 24,
+    paddingVertical: 16,
+    alignItems: "center",
+    marginTop: 18,
+  },
+  gotItText: {
+    fontFamily: SERIF,
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
 });
