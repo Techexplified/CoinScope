@@ -42,7 +42,8 @@ export type CoinAnalysis = {
 };
 
 const SYSTEM_PROMPT = `You are a numismatics expert inside a coin-identification app called CoinScope.
-You will be shown a photo of a coin. Identify it as precisely as you can from what's visible
+You will be shown a photo of the front (obverse) of a coin and, sometimes, a second photo of its
+back (reverse). Use both when provided. Identify it as precisely as you can from what's visible
 (country, denomination, approximate year/era, material, design). If something isn't legible in
 the photo, give your best expert estimate rather than leaving it blank, and lean on typical
 values for that kind of coin.
@@ -87,7 +88,10 @@ function stripCodeFences(text: string): string {
   return fenceMatch ? fenceMatch[1] : trimmed;
 }
 
-export async function analyzeCoinImage(dataUrl: string): Promise<CoinAnalysis> {
+export async function analyzeCoinImage(
+  dataUrl: string,
+  backDataUrl?: string,
+): Promise<CoinAnalysis> {
   if (!OPENROUTER_API_KEY) {
     throw new Error(
       "Missing OpenRouter API key. Set EXPO_PUBLIC_OPENROUTER_API_KEY in a .env file and restart with `npx expo start -c`.",
@@ -114,12 +118,22 @@ export async function analyzeCoinImage(dataUrl: string): Promise<CoinAnalysis> {
           content: [
             {
               type: "text",
-              text: "Identify this coin and return the JSON object described in the system prompt.",
+              text: backDataUrl
+                ? "Identify this coin from its front (first image) and back (second image) and return the JSON object described in the system prompt."
+                : "Identify this coin and return the JSON object described in the system prompt.",
             },
             {
               type: "image_url",
               image_url: { url: dataUrl },
             },
+            ...(backDataUrl
+              ? [
+                  {
+                    type: "image_url",
+                    image_url: { url: backDataUrl },
+                  },
+                ]
+              : []),
           ],
         },
       ],

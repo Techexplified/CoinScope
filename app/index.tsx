@@ -39,16 +39,24 @@ function getGreeting(): string {
 
 function formatCompactNumber(num: number, symbol = "₹"): string {
   if (!num || num === 0) return "0";
-  if (num >= 10000000) return `${symbol}${(num / 10000000).toFixed(1).replace(/\.0$/, "")}Cr`;
-  if (num >= 100000) return `${symbol}${(num / 100000).toFixed(1).replace(/\.0$/, "")}L`;
-  if (num >= 1000) return `${symbol}${(num / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+  if (num >= 10000000)
+    return `${symbol}${(num / 10000000).toFixed(1).replace(/\.0$/, "")}Cr`;
+  if (num >= 100000)
+    return `${symbol}${(num / 100000).toFixed(1).replace(/\.0$/, "")}L`;
+  if (num >= 1000)
+    return `${symbol}${(num / 1000).toFixed(1).replace(/\.0$/, "")}K`;
   return `${symbol}${Math.round(num).toLocaleString("en-IN")}`;
 }
 
-function formatRecentPriceRange(symbol: string, low?: number, high?: number): string {
+function formatRecentPriceRange(
+  symbol: string,
+  low?: number,
+  high?: number,
+): string {
   const fmt = (n?: number) => {
     if (!n || n === 0) return `${symbol}0`;
-    if (n >= 1000) return `${symbol}${(n / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+    if (n >= 1000)
+      return `${symbol}${(n / 1000).toFixed(1).replace(/\.0$/, "")}K`;
     return `${symbol}${Math.round(n).toLocaleString("en-IN")}`;
   };
   if (!low && !high) return `${symbol}0`;
@@ -112,33 +120,8 @@ export default function Index() {
     return set.size;
   }, [collection]);
 
-  const handleScanPress = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert(
-        "Camera permission needed",
-        "Please enable camera access in your device settings to scan a coin.",
-      );
-      return;
-    }
-
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-      base64: true,
-    });
-
-    if (!result.canceled && result.assets?.length) {
-      const asset = result.assets[0];
-      setPendingImage({
-        uri: asset.uri,
-        base64: asset.base64 ?? null,
-        mimeType: asset.mimeType ?? "image/jpeg",
-      });
-      router.push("/scan-result");
-    }
+  const handleScanPress = () => {
+    router.push("/scan");
   };
 
   const handleUploadPress = async () => {
@@ -351,9 +334,7 @@ export default function Index() {
           <View style={styles.emptyRecentCard}>
             <Text style={styles.emptyRecentZero}>0</Text>
             <Text style={styles.emptyRecentText}>
-              {historyLoaded
-                ? "No scans yet"
-                : "Loading your scans…"}
+              {historyLoaded ? "No scans yet" : "Loading your scans…"}
             </Text>
           </View>
         ) : (
@@ -445,7 +426,10 @@ export default function Index() {
           router.push("/collection");
         }}
         onPressAppearance={() => {
-          Alert.alert("Appearance", "Theme preference is currently set to Light mode.");
+          Alert.alert(
+            "Appearance",
+            "Theme preference is currently set to Light mode.",
+          );
         }}
         onPressHelp={() => {
           Alert.alert(

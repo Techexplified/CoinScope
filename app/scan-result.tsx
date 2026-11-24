@@ -130,8 +130,11 @@ export default function ScanResult() {
     }
 
     const dataUrl = `data:${img.mimeType};base64,${img.base64}`;
+    const backDataUrl = img.backBase64
+      ? `data:${img.backMimeType ?? "image/jpeg"};base64,${img.backBase64}`
+      : undefined;
 
-    analyzeCoinImage(dataUrl)
+    analyzeCoinImage(dataUrl, backDataUrl)
       .then(async (analysis) => {
         setSelectedStars(CONDITION_STARS[analysis.condition] ?? 3);
         setState({ phase: "ready", analysis });

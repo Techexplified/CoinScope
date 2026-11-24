@@ -7,6 +7,10 @@ export type PendingImage = {
   uri: string;
   base64: string | null;
   mimeType: string;
+  // Optional back (reverse) side of the coin.
+  backUri?: string | null;
+  backBase64?: string | null;
+  backMimeType?: string | null;
 };
 
 let pendingImage: PendingImage | null = null;

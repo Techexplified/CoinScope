@@ -56,6 +56,10 @@ export default function RootLayout() {
         options={{ animation: "fade", gestureEnabled: false }}
       />
       <Stack.Screen name="onboarding-collection" />
+      <Stack.Screen
+        name="scan"
+        options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+      />
     </Stack>
   );
 }
