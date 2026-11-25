@@ -34,6 +34,7 @@ import {
 
 import { initializeAds } from "../lib/adMob";
 
+import AnalyzingView from "./components/AnalyzingView";
 import CollectorInsightReward from "./components/CollectorInsightReward";
 
 type ScreenState =
@@ -272,6 +273,18 @@ export default function ScanResult() {
       unsubscribeError();
     };
   }, [interstitial, recordId, router]);
+
+  // Fresh scans get the full-screen "Identifying" view; opening a saved scan
+  // keeps the plain loading state below.
+  if (state.phase === "loading" && !recordId) {
+    return (
+      <AnalyzingView
+        frontUri={image?.uri}
+        backUri={image?.backUri}
+        onClose={() => router.back()}
+      />
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
