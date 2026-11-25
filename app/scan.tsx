@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import * as ImageManipulator from "expo-image-manipulator";
-import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -97,8 +96,7 @@ export default function ScanScreen() {
   const { width } = useWindowDimensions();
   const cameraRef = useRef<CameraView>(null);
 
-  const [permission, requestPermission, getPermission] =
-    useCameraPermissions();
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
 
   const [side, setSide] = useState<Side>("front");
   const [front, setFront] = useState<Shot | null>(null);
@@ -182,33 +180,11 @@ export default function ScanScreen() {
     }
   };
 
-  const pickFromGallery = async () => {
+  // Replace (rather than push) so the finished scan returns to Home, and the
+  // upload screen's back button brings the camera back.
+  const openUploadScreen = () => {
     if (busy) return;
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert(
-        "Photo library permission needed",
-        "Please enable photo library access in your device settings to upload a coin image.",
-      );
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-      base64: true,
-    });
-
-    if (!result.canceled && result.assets?.length) {
-      const asset = result.assets[0];
-      commitShot({
-        uri: asset.uri,
-        base64: asset.base64 ?? null,
-        mimeType: asset.mimeType ?? "image/jpeg",
-      });
-    }
+    router.replace("/upload-photos");
   };
 
   const onAllowCamera = async () => {
@@ -296,9 +272,7 @@ export default function ScanScreen() {
 
         {/* Viewfinder */}
         <View style={styles.viewfinderArea}>
-          <View
-            style={[styles.frame, { width: frameSize, height: frameSize }]}
-          >
+          <View style={[styles.frame, { width: frameSize, height: frameSize }]}>
             {permission?.granted ? (
               <CameraView
                 ref={cameraRef}
@@ -391,7 +365,7 @@ export default function ScanScreen() {
             <TouchableOpacity
               style={styles.squareButton}
               activeOpacity={0.8}
-              onPress={pickFromGallery}
+              onPress={openUploadScreen}
               accessibilityLabel="Choose from gallery"
             >
               <Ionicons name="image-outline" size={22} color={C.white} />
