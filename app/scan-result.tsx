@@ -3,8 +3,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
+  Linking,
+  Modal,
+  Platform,
+  Pressable,
   ScrollView,
+  Share,
   StatusBar,
   StyleSheet,
   Text,
@@ -72,6 +78,7 @@ export default function ScanResult() {
   const [state, setState] = useState<ScreenState>({ phase: "loading" });
   const [isFav, setIsFav] = useState(false);
   const [selectedStars, setSelectedStars] = useState<number | null>(null);
+  const [isShareSheetVisible, setIsShareSheetVisible] = useState(false);
 
   // Collection tracking
   const [currentRecord, setCurrentRecord] = useState<ScanRecord | null>(null);
@@ -338,8 +345,14 @@ export default function ScanResult() {
               color={isFav ? "#D6455D" : "#1B2A4A"}
             />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.headerIconButton} hitSlop={10}>
-            <Ionicons name="share-outline" size={20} color="#29241F" />
+          <TouchableOpacity
+            style={styles.headerIconButton}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Share coin"
+            onPress={() => setIsShareSheetVisible(true)}
+          >
+            <Ionicons name="share-social-outline" size={20} color="#29241F" />
           </TouchableOpacity>
         </View>
       </View>
@@ -402,6 +415,13 @@ export default function ScanResult() {
           />
         </ScrollView>
       )}
+
+      <CoinShareSheet
+        visible={isShareSheetVisible && state.phase === "ready"}
+        analysis={state.phase === "ready" ? state.analysis : null}
+        imageUri={image?.uri}
+        onClose={() => setIsShareSheetVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -797,6 +817,208 @@ function ReadyContent({
   );
 }
 
+type CoinShareSheetProps = {
+  visible: boolean;
+  analysis: CoinAnalysis | null;
+  imageUri?: string;
+  onClose: () => void;
+};
+
+function CoinShareSheet({
+  visible,
+  analysis,
+  imageUri,
+  onClose,
+}: CoinShareSheetProps) {
+  if (!analysis) return null;
+
+  const valueRange = `${formatMoney(analysis.currencySymbol, analysis.estimatedValueLow)} – ${formatMoney(analysis.currencySymbol, analysis.estimatedValueHigh)}`;
+  const summary = `${analysis.name} · ${analysis.country} · ${analysis.year}\nEstimated value: ${valueRange}\nCondition: ${analysis.condition}\nMaterial: ${analysis.material}`;
+  const fullReport = [
+    `COIN DETAILS — ${analysis.name}`,
+    `${analysis.country} · ${analysis.year} · ${analysis.material}`,
+    `Estimated value: ${valueRange}`,
+    `Rarity: ${analysis.rarity}`,
+    `Condition: ${analysis.condition}`,
+    `Denomination: ${analysis.denomination}`,
+    `Weight: ${analysis.weight}`,
+    `Diameter: ${analysis.diameter}`,
+    `Thickness: ${analysis.thickness}`,
+    `Shape: ${analysis.shape}`,
+    `Mint: ${analysis.mint}`,
+    `\nAbout this coin\n${analysis.about}`,
+    `\nHistory\n${analysis.history}`,
+  ].join("\n");
+
+  const shareText = async (message: string, title: string) => {
+    try {
+      await Share.share({ message, title });
+    } catch (error) {
+      console.warn("Unable to share coin details:", error);
+      Alert.alert("Unable to share", "Please try again.");
+    }
+  };
+
+  const openExternalApp = async (url: string, appName: string) => {
+    try {
+      // Open the URL directly instead of calling canOpenURL first. This avoids
+      // Android package-visibility restrictions for SMS and mail URL schemes.
+      await Linking.openURL(url);
+    } catch (error) {
+      console.warn(`Unable to open ${appName}:`, error);
+      Alert.alert(
+        `${appName} unavailable`,
+        `No ${appName} app could open this action.`,
+      );
+    }
+  };
+
+  const openMessages = () => {
+    const separator = Platform.OS === "ios" ? "&" : "?";
+    void openExternalApp(
+      `sms:${separator}body=${encodeURIComponent(summary)}`,
+      "Messages",
+    );
+  };
+
+  const openEmail = () => {
+    const subject = encodeURIComponent(`Coin details: ${analysis.name}`);
+    const body = encodeURIComponent(summary);
+    void openExternalApp(`mailto:?subject=${subject}&body=${body}`, "Email");
+  };
+
+  const quickActions: {
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    onPress: () => void;
+  }[] = [
+    { label: "Messages", icon: "call-outline", onPress: openMessages },
+    { label: "Email", icon: "mail-outline", onPress: openEmail },
+    {
+      label: "Drive",
+      icon: "folder-outline",
+      onPress: () =>
+        void shareText(fullReport, `Coin report: ${analysis.name}`),
+    },
+    {
+      label: "More",
+      icon: "ellipsis-vertical",
+      onPress: () => void shareText(summary, `Share ${analysis.name}`),
+    },
+  ];
+
+  const contentActions: {
+    title: string;
+    subtitle: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    onPress: () => void;
+  }[] = [
+    {
+      title: "Copy coin summary",
+      subtitle: "Name, year, value as text",
+      icon: "document-outline",
+      onPress: () => void shareText(summary, "Coin summary"),
+    },
+    {
+      title: "Share coin card",
+      subtitle: "Coin name, condition and estimated value",
+      icon: "image-outline",
+      onPress: () => void shareText(summary, `Coin card: ${analysis.name}`),
+    },
+    {
+      title: "Share PDF report",
+      subtitle: "Full coin details and history as text",
+      icon: "download-outline",
+      onPress: () =>
+        void shareText(fullReport, `Coin report: ${analysis.name}`),
+    },
+  ];
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View style={styles.shareModalRoot}>
+        <Pressable
+          style={styles.shareBackdrop}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close share menu"
+        />
+        <View style={styles.shareSheet}>
+          <View style={styles.shareHandle} />
+          <Text style={styles.shareSheetTitle}>Share coin</Text>
+
+          <View style={styles.sharePreviewCard}>
+            {imageUri ? (
+              <Image
+                source={{ uri: imageUri }}
+                style={styles.sharePreviewImage}
+                resizeMode="cover"
+              />
+            ) : (
+              <View
+                style={[styles.sharePreviewImage, styles.sharePreviewFallback]}
+              >
+                <Ionicons name="disc-outline" size={25} color="#8F928C" />
+              </View>
+            )}
+            <View style={styles.sharePreviewTextWrap}>
+              <Text style={styles.sharePreviewTitle} numberOfLines={1}>
+                {analysis.name} · {analysis.country} · {analysis.year}
+              </Text>
+              <Text style={styles.sharePreviewSubtitle} numberOfLines={1}>
+                Est. {valueRange} · {analysis.condition}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.shareQuickActionsRow}>
+            {quickActions.map((action) => (
+              <TouchableOpacity
+                key={action.label}
+                style={styles.shareQuickAction}
+                activeOpacity={0.75}
+                onPress={action.onPress}
+              >
+                <View style={styles.shareQuickIconCircle}>
+                  <Ionicons name={action.icon} size={21} color="#29241F" />
+                </View>
+                <Text style={styles.shareQuickLabel}>{action.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <View style={styles.shareDivider} />
+
+          {contentActions.map((action) => (
+            <TouchableOpacity
+              key={action.title}
+              style={styles.shareContentAction}
+              activeOpacity={0.75}
+              onPress={action.onPress}
+            >
+              <View style={styles.shareContentIconBox}>
+                <Ionicons name={action.icon} size={21} color="#94602F" />
+              </View>
+              <View style={styles.shareContentTextWrap}>
+                <Text style={styles.shareContentTitle}>{action.title}</Text>
+                <Text style={styles.shareContentSubtitle}>
+                  {action.subtitle}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -900,6 +1122,144 @@ const styles = StyleSheet.create({
     color: "#51483E",
     fontWeight: "700",
     fontSize: 13,
+  },
+
+  shareModalRoot: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  shareBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0, 0, 0, 0.52)",
+  },
+  shareSheet: {
+    backgroundColor: "#F1ECE4",
+    borderTopLeftRadius: 27,
+    borderTopRightRadius: 27,
+    borderWidth: 1,
+    borderColor: "#D9D0C3",
+    paddingTop: 12,
+    paddingHorizontal: 25,
+    paddingBottom: Platform.OS === "ios" ? 30 : 20,
+  },
+  shareHandle: {
+    alignSelf: "center",
+    width: 43,
+    height: 5,
+    borderRadius: 4,
+    backgroundColor: "#B3AEA6",
+    marginBottom: 23,
+  },
+  shareSheetTitle: {
+    fontFamily: SERIF,
+    fontSize: 21,
+    fontWeight: "700",
+    color: "#29241F",
+    marginBottom: 11,
+  },
+  sharePreviewCard: {
+    minHeight: 80,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FCFAF6",
+    borderWidth: 1,
+    borderColor: "#DDD4C7",
+    borderRadius: 20,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+  },
+  sharePreviewImage: {
+    width: 49,
+    height: 49,
+    borderRadius: 25,
+    borderWidth: 1,
+    borderColor: "#C9C5BC",
+    backgroundColor: "#D9D8D2",
+  },
+  sharePreviewFallback: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sharePreviewTextWrap: {
+    flex: 1,
+    minWidth: 0,
+    marginLeft: 13,
+  },
+  sharePreviewTitle: {
+    fontFamily: SERIF,
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#302A24",
+  },
+  sharePreviewSubtitle: {
+    fontFamily: SERIF,
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#94602F",
+    marginTop: 4,
+  },
+  shareQuickActionsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 19,
+    marginBottom: 17,
+    paddingHorizontal: 2,
+  },
+  shareQuickAction: {
+    flex: 1,
+    alignItems: "center",
+  },
+  shareQuickIconCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: "#E9E4DB",
+    borderWidth: 1,
+    borderColor: "#DAD1C4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shareQuickLabel: {
+    fontFamily: SERIF,
+    color: "#766E64",
+    fontSize: 12,
+    marginTop: 6,
+  },
+  shareDivider: {
+    height: 1,
+    backgroundColor: "#DAD1C4",
+    marginBottom: 7,
+  },
+  shareContentAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 64,
+    paddingVertical: 7,
+  },
+  shareContentIconBox: {
+    width: 49,
+    height: 49,
+    borderRadius: 15,
+    backgroundColor: "#E9E4DB",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 14,
+  },
+  shareContentTextWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  shareContentTitle: {
+    fontFamily: SERIF,
+    fontSize: 15.5,
+    fontWeight: "700",
+    color: "#302A24",
+  },
+  shareContentSubtitle: {
+    fontFamily: SERIF,
+    fontSize: 12.5,
+    color: "#766E64",
+    marginTop: 3,
   },
 
   heroSection: {
