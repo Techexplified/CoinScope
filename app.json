@@ -36,15 +36,6 @@
         }
       ],
       [
-        "expo-media-library",
-        {
-          "photosPermission": "CoinScope needs access to your photos so you can pick coin images to identify.",
-          "savePhotosPermission": false,
-          "isAccessMediaLocationEnabled": false,
-          "granularPermissions": ["photo"]
-        }
-      ],
-      [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",

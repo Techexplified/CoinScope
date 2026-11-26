@@ -1,17 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImageManipulator from "expo-image-manipulator";
-import * as MediaLibrary from "expo-media-library";
-import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import * as ImagePicker from "expo-image-picker";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  AppState,
   BackHandler,
   FlatList,
   Image,
-  Linking,
   StatusBar,
   StyleSheet,
   Text,
@@ -22,6 +20,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { setPendingImage } from "../lib/pendingImage";
+import { getScanHistory } from "../lib/scanHistory";
 import { SERIF } from "./components/OnboardingShared";
 
 // ---------- Theme ----------
@@ -38,11 +37,11 @@ const C = {
   green: "#4E8A6B",
 };
 
-const PAGE_SIZE = 30;
 const GRID_GAP = 8;
 const MAX_EDGE = 1024;
 
 type Side = "front" | "back";
+// width/height are 0 when unknown (saved scans are already small).
 type Photo = { id: string; uri: string; width: number; height: number };
 
 type Shot = { uri: string; base64: string | null; mimeType: string };
@@ -73,20 +72,12 @@ export default function UploadPhotosScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
 
-  const [permission, requestPermission, getPermission] =
-    MediaLibrary.usePermissions({ granularPermissions: ["photo"] });
-
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [loadingPhotos, setLoadingPhotos] = useState(false);
+  const [recentScans, setRecentScans] = useState<Photo[]>([]);
+  const [scansLoaded, setScansLoaded] = useState(false);
   const [target, setTarget] = useState<Side>("front");
   const [front, setFront] = useState<Photo | null>(null);
   const [back, setBack] = useState<Photo | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
-  const cursorRef = useRef<string | undefined>(undefined);
-  const hasNextRef = useRef(true);
-  const loadingRef = useRef(false);
-  const askedRef = useRef(false);
 
   const tileSize = (width - 40 - GRID_GAP * 2) / 3;
 
@@ -103,62 +94,28 @@ export default function UploadPhotosScreen() {
     return () => sub.remove();
   }, [goBackToCamera]);
 
-  // Ask for photo access once on open.
-  useEffect(() => {
-    if (!permission || permission.granted || askedRef.current) return;
-    if (!permission.canAskAgain) return;
-    askedRef.current = true;
-    void requestPermission();
-  }, [permission, requestPermission]);
-
-  // Pick up a permission change made in system settings.
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") void getPermission();
-    });
-    return () => sub.remove();
-  }, [getPermission]);
-
-  const loadMore = useCallback(async () => {
-    if (loadingRef.current || !hasNextRef.current) return;
-    loadingRef.current = true;
-    setLoadingPhotos(true);
-    try {
-      const page = await MediaLibrary.getAssetsAsync({
-        first: PAGE_SIZE,
-        after: cursorRef.current,
-        mediaType: [MediaLibrary.MediaType.photo],
-        sortBy: [[MediaLibrary.SortBy.creationTime, false]],
+  // Load recent scans, and refresh when coming back from the Recent Scans page
+  // (a scan may have been deleted there).
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getScanHistory().then((records) => {
+        if (!active) return;
+        setRecentScans(
+          records
+            .filter((r) => Boolean(r.imageUri))
+            .map((r) => ({ id: r.id, uri: r.imageUri, width: 0, height: 0 })),
+        );
+        setScansLoaded(true);
       });
-      cursorRef.current = page.endCursor;
-      hasNextRef.current = page.hasNextPage;
-      setPhotos((prev) => [
-        ...prev,
-        ...page.assets.map((a) => ({
-          id: a.id,
-          uri: a.uri,
-          width: a.width,
-          height: a.height,
-        })),
-      ]);
-    } catch {
-      hasNextRef.current = false;
-    } finally {
-      loadingRef.current = false;
-      setLoadingPhotos(false);
-    }
-  }, []);
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
-  // Load (or reload) the grid whenever access becomes available.
-  useEffect(() => {
-    if (!permission?.granted) return;
-    cursorRef.current = undefined;
-    hasNextRef.current = true;
-    setPhotos([]);
-    void loadMore();
-  }, [permission?.granted, loadMore]);
-
-  const onSelectPhoto = (photo: Photo) => {
+  // Assign a photo to whichever slot (front/back) is currently selected.
+  const assignPhoto = (photo: Photo) => {
     const other = target === "front" ? back : front;
     if (other?.id === photo.id) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(
@@ -169,6 +126,28 @@ export default function UploadPhotosScreen() {
     Haptics.selectionAsync().catch(() => {});
     if (target === "front") setFront(photo);
     else setBack(photo);
+  };
+
+  // Opens the phone's own gallery.
+  const openGallery = async () => {
+    if (submitting) return;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 1,
+      });
+      if (result.canceled || !result.assets?.length) return;
+      const asset = result.assets[0];
+      assignPhoto({
+        id: asset.assetId ?? asset.uri,
+        uri: asset.uri,
+        width: asset.width,
+        height: asset.height,
+      });
+    } catch {
+      Alert.alert("Couldn't open gallery", "Please try again.");
+    }
   };
 
   const onIdentify = async () => {
@@ -195,14 +174,6 @@ export default function UploadPhotosScreen() {
     }
   };
 
-  const onAllowPhotos = async () => {
-    if (permission && !permission.canAskAgain) {
-      Linking.openSettings().catch(() => {});
-      return;
-    }
-    await requestPermission();
-  };
-
   const addedCount = (front ? 1 : 0) + (back ? 1 : 0);
 
   // ----- Grid pieces -----
@@ -213,7 +184,7 @@ export default function UploadPhotosScreen() {
     return (
       <TouchableOpacity
         activeOpacity={0.85}
-        onPress={() => onSelectPhoto(item)}
+        onPress={() => assignPhoto(item)}
         style={[
           styles.tile,
           { width: tileSize, height: tileSize },
@@ -236,26 +207,7 @@ export default function UploadPhotosScreen() {
   };
 
   const renderEmpty = () => {
-    if (permission && !permission.granted) {
-      return (
-        <View style={styles.emptyBox}>
-          <Ionicons name="images-outline" size={34} color="#B7AEA2" />
-          <Text style={styles.emptyText}>
-            Allow photo access to pick your coin photos.
-          </Text>
-          <TouchableOpacity
-            style={styles.allowButton}
-            activeOpacity={0.85}
-            onPress={onAllowPhotos}
-          >
-            <Text style={styles.allowButtonText}>
-              {permission.canAskAgain ? "Allow photo access" : "Open settings"}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      );
-    }
-    if (loadingPhotos || !permission) {
+    if (!scansLoaded) {
       return (
         <View style={styles.emptyBox}>
           <ActivityIndicator color={C.copper} />
@@ -264,8 +216,8 @@ export default function UploadPhotosScreen() {
     }
     return (
       <View style={styles.emptyBox}>
-        <Ionicons name="image-outline" size={34} color="#B7AEA2" />
-        <Text style={styles.emptyText}>No photos found on this phone.</Text>
+        <Text style={styles.emptyZero}>0</Text>
+        <Text style={styles.emptyText}>No recent scans yet</Text>
       </View>
     );
   };
@@ -372,39 +324,32 @@ export default function UploadPhotosScreen() {
 
       {/* Section title */}
       <View style={styles.sectionRow}>
-        <Text style={styles.sectionTitle}>Open gallery</Text>
+        <Text style={styles.sectionTitle}>Recent Scans</Text>
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => router.push("/recent-scans")}
+          onPress={openGallery}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Text style={styles.sectionLink}>Recent Scans</Text>
+          <Text style={styles.sectionLink}>Open gallery</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.sectionSubRow}>
-        <Ionicons name="phone-portrait-outline" size={13} color={C.muted} />
-        <Text style={styles.sectionSub}>From your phone gallery</Text>
+        <Ionicons name="time-outline" size={13} color={C.muted} />
+        <Text style={styles.sectionSub}>From your recent scans</Text>
       </View>
 
-      {/* Phone gallery grid */}
+      {/* Recent scans grid */}
       <FlatList
         style={styles.grid}
-        data={photos}
+        data={recentScans}
         keyExtractor={(item) => item.id}
         renderItem={renderTile}
         numColumns={3}
         columnWrapperStyle={styles.gridRow}
         contentContainerStyle={styles.gridContent}
         ListEmptyComponent={renderEmpty}
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.6}
         showsVerticalScrollIndicator={false}
         extraData={`${front?.id}-${back?.id}`}
-        ListFooterComponent={
-          loadingPhotos && photos.length > 0 ? (
-            <ActivityIndicator style={styles.footerSpinner} color={C.copper} />
-          ) : null
-        }
       />
 
       {/* Footer */}
@@ -641,14 +586,17 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#FFFFFF",
   },
-  footerSpinner: {
-    paddingVertical: 12,
-  },
   emptyBox: {
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 36,
     paddingHorizontal: 20,
+  },
+  emptyZero: {
+    fontFamily: SERIF,
+    fontSize: 44,
+    fontWeight: "700",
+    color: "#B7AEA2",
   },
   emptyText: {
     fontFamily: SERIF,
@@ -657,20 +605,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 10,
   },
-  allowButton: {
-    backgroundColor: C.copper,
-    borderRadius: 20,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    marginTop: 14,
-  },
-  allowButtonText: {
-    fontFamily: SERIF,
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
-
   // Footer
   footer: {
     paddingHorizontal: 24,
