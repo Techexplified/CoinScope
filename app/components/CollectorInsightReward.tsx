@@ -15,6 +15,7 @@ import {
 } from "react-native-google-mobile-ads";
 import { CoinAnalysis } from "../../lib/openrouter";
 import { initializeAds } from "../../lib/adMob";
+import { SERIF } from "./OnboardingShared";
 
 // Create a Rewarded ad unit in AdMob and replace this value before production.
 // Do NOT use your Banner or Interstitial ad unit ID here.
@@ -252,12 +253,12 @@ function CollectorInsightRewardContent({ analysis }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFBF3",
-    borderColor: "#F0E1C4",
+    backgroundColor: "#FAF7F2",
+    borderColor: "#E6DFD3",
     borderWidth: 1,
-    borderRadius: 18,
-    padding: 16,
-    marginTop: 16,
+    borderRadius: 20,
+    padding: 14,
+    marginTop: 13,
   },
   headerRow: {
     flexDirection: "row",
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: "#F7EBD2",
+    backgroundColor: "#EFE4D4",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,
@@ -276,12 +277,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    color: "#1B2A4A",
+    fontFamily: SERIF,
+    color: "#302A24",
     fontSize: 15,
     fontWeight: "700",
   },
   subtitle: {
-    color: "#85817A",
+    fontFamily: SERIF,
+    color: "#898176",
     fontSize: 11.5,
     marginTop: 3,
   },
@@ -300,13 +303,14 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   description: {
-    color: "#66615A",
+    fontFamily: SERIF,
+    color: "#5F574E",
     fontSize: 12.5,
     lineHeight: 19,
     marginTop: 13,
   },
   button: {
-    backgroundColor: "#1B2A4A",
+    backgroundColor: "#91603A",
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 14,
@@ -320,11 +324,13 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   buttonText: {
+    fontFamily: SERIF,
     color: "#FFFFFF",
     fontSize: 13,
     fontWeight: "700",
   },
   adMessage: {
+    fontFamily: SERIF,
     color: "#A45B35",
     fontSize: 11,
     lineHeight: 16,
@@ -332,23 +338,26 @@ const styles = StyleSheet.create({
   },
   insightContent: {
     borderTopWidth: 1,
-    borderTopColor: "#F0E1C4",
+    borderTopColor: "#E6DFD3",
     marginTop: 13,
     paddingTop: 13,
   },
   insightHeading: {
-    color: "#1B2A4A",
+    fontFamily: SERIF,
+    color: "#302A24",
     fontSize: 13.5,
     fontWeight: "700",
     marginBottom: 6,
   },
   insightBody: {
-    color: "#5F5B55",
+    fontFamily: SERIF,
+    color: "#5F574E",
     fontSize: 12.5,
     lineHeight: 19,
   },
   disclaimer: {
-    color: "#918A80",
+    fontFamily: SERIF,
+    color: "#91887D",
     fontSize: 10.5,
     lineHeight: 15,
     marginTop: 10,

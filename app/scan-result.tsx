@@ -36,6 +36,7 @@ import { initializeAds } from "../lib/adMob";
 
 import AnalyzingView from "./components/AnalyzingView";
 import CollectorInsightReward from "./components/CollectorInsightReward";
+import { SERIF } from "./components/OnboardingShared";
 
 type ScreenState =
   | { phase: "loading" }
@@ -288,11 +289,12 @@ export default function ScanResult() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F1ECE4" />
 
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
+          style={styles.headerIconButton}
           hitSlop={10}
           onPress={() => {
             // Don't show an ad for historical scans,
@@ -321,19 +323,23 @@ export default function ScanResult() {
             }
           }}
         >
-          <Ionicons name="arrow-back" size={24} color="#1B2A4A" />
+          <Ionicons name="chevron-back" size={22} color="#29241F" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Coin Details</Text>
         <View style={styles.headerRightRow}>
-          <TouchableOpacity hitSlop={10} onPress={handleToggleFavorite}>
+          <TouchableOpacity
+            style={styles.headerIconButton}
+            hitSlop={10}
+            onPress={handleToggleFavorite}
+          >
             <Ionicons
               name={isFav ? "heart" : "heart-outline"}
               size={22}
               color={isFav ? "#D6455D" : "#1B2A4A"}
             />
           </TouchableOpacity>
-          <TouchableOpacity hitSlop={10}>
-            <Ionicons name="share-outline" size={22} color="#1B2A4A" />
+          <TouchableOpacity style={styles.headerIconButton} hitSlop={10}>
+            <Ionicons name="share-outline" size={20} color="#29241F" />
           </TouchableOpacity>
         </View>
       </View>
@@ -388,6 +394,7 @@ export default function ScanResult() {
           <ReadyContent
             analysis={state.analysis}
             imageUri={image?.uri}
+            backImageUri={image?.backUri ?? undefined}
             selectedStars={selectedStars}
             onSelectStars={setSelectedStars}
             isInCollection={isInCollection}
@@ -402,6 +409,7 @@ export default function ScanResult() {
 function ReadyContent({
   analysis,
   imageUri,
+  backImageUri,
   selectedStars,
   onSelectStars,
   isInCollection,
@@ -409,6 +417,7 @@ function ReadyContent({
 }: {
   analysis: CoinAnalysis;
   imageUri?: string;
+  backImageUri?: string;
   selectedStars: number | null;
   onSelectStars: (n: number) => void;
   isInCollection: boolean;
@@ -416,12 +425,16 @@ function ReadyContent({
 }) {
   const [aboutExpanded, setAboutExpanded] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(false);
+  const [activeSide, setActiveSide] = useState<"front" | "back">("front");
 
   const rarityStyle = RARITY_COLORS[analysis.rarity] ?? RARITY_COLORS.Common;
   const selectedCondition =
     selectedStars != null
       ? STAR_CONDITIONS[selectedStars - 1]
       : analysis.condition;
+  const hasBackImage = Boolean(backImageUri);
+  const displayedImageUri =
+    activeSide === "back" && backImageUri ? backImageUri : imageUri;
 
   const details: {
     icon: keyof typeof Ionicons.glyphMap;
@@ -447,85 +460,230 @@ function ReadyContent({
     { icon: "business-outline", label: "Mint", value: analysis.mint },
   ];
 
+  const quickFacts: {
+    icon: keyof typeof Ionicons.glyphMap;
+    label: string;
+    value: string;
+  }[] = [
+    { icon: "star-outline", label: "Rarity", value: analysis.rarity },
+    {
+      icon: "shield-checkmark-outline",
+      label: "Condition",
+      value: analysis.condition,
+    },
+    {
+      icon: "pricetag-outline",
+      label: "Denomination",
+      value: analysis.denomination,
+    },
+  ];
+
   return (
     <>
-      <View style={styles.card}>
-        <View style={styles.heroImageWrap}>
-          {imageUri ? (
+      {/* Coin image and identification */}
+      <View style={styles.heroSection}>
+        <View style={styles.coinViewer}>
+          {displayedImageUri ? (
             <Image
-              source={{ uri: imageUri }}
-              style={styles.heroImage}
-              resizeMode="cover"
+              source={{ uri: displayedImageUri }}
+              style={styles.coinPhoto}
+              resizeMode="contain"
             />
           ) : (
-            <View style={[styles.heroImage, styles.heroImagePlaceholder]}>
-              <Ionicons name="image-outline" size={40} color="#C9C9C9" />
+            <View style={[styles.coinPhoto, styles.heroImagePlaceholder]}>
+              <Ionicons name="image-outline" size={40} color="#9F988E" />
+            </View>
+          )}
+
+          {hasBackImage && (
+            <TouchableOpacity
+              style={styles.sidePreview}
+              activeOpacity={0.8}
+              onPress={() =>
+                setActiveSide(activeSide === "front" ? "back" : "front")
+              }
+            >
+              <Image
+                source={{
+                  uri: activeSide === "front" ? backImageUri! : imageUri!,
+                }}
+                style={styles.sidePreviewImage}
+                resizeMode="cover"
+              />
+              <Text style={styles.sidePreviewLabel}>
+                {activeSide === "front" ? "Back" : "Front"}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {hasBackImage && (
+            <View style={styles.sideTabs}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setActiveSide("front")}
+                style={[
+                  styles.sideTab,
+                  activeSide === "front" && styles.sideTabActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.sideTabText,
+                    activeSide === "front" && styles.sideTabTextActive,
+                  ]}
+                >
+                  Front
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setActiveSide("back")}
+                style={[
+                  styles.sideTab,
+                  activeSide === "back" && styles.sideTabActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.sideTabText,
+                    activeSide === "back" && styles.sideTabTextActive,
+                  ]}
+                >
+                  Back
+                </Text>
+              </TouchableOpacity>
             </View>
           )}
         </View>
 
         <Text style={styles.coinName}>{analysis.name}</Text>
         <Text style={styles.coinOrigin}>
-          {analysis.country} • {analysis.year}
+          {analysis.country} · {analysis.year} · {analysis.material}
         </Text>
-
-        <View style={[styles.rarityBadge, { backgroundColor: rarityStyle.bg }]}>
-          <Ionicons name="star" size={12} color={rarityStyle.color} />
-          <Text style={[styles.rarityBadgeText, { color: rarityStyle.color }]}>
-            {analysis.rarity} Coin
-          </Text>
+        <View style={styles.heroBadgeRow}>
+          <View
+            style={[styles.rarityBadge, { backgroundColor: rarityStyle.bg }]}
+          >
+            <Ionicons name="star" size={11} color={rarityStyle.color} />
+            <Text
+              style={[styles.rarityBadgeText, { color: rarityStyle.color }]}
+            >
+              {analysis.rarity} coin
+            </Text>
+          </View>
         </View>
+      </View>
 
-        <Text style={styles.estimatedLabel}>Estimated Value</Text>
+      {/* Estimated value */}
+      <View style={styles.estimatedCard}>
+        <View style={styles.estimatedTopRow}>
+          <Text style={styles.estimatedLabel}>Estimated value</Text>
+          <View style={[styles.rarityTag, { backgroundColor: rarityStyle.bg }]}>
+            <Text style={[styles.rarityTagText, { color: rarityStyle.color }]}>
+              {analysis.rarity}
+            </Text>
+          </View>
+        </View>
         <Text style={styles.estimatedValue}>
           {formatMoney(analysis.currencySymbol, analysis.estimatedValueLow)} –{" "}
           {formatMoney(analysis.currencySymbol, analysis.estimatedValueHigh)}
         </Text>
-
-        <View style={styles.statsRow}>
-          <View style={styles.statChip}>
-            <Ionicons name="trending-up-outline" size={18} color="#2E9C57" />
-            <View>
-              <Text style={styles.statLabel}>Rarity</Text>
-              <Text style={styles.statValue}>{analysis.rarity}</Text>
-            </View>
-          </View>
-          <View style={styles.statChip}>
-            <Ionicons name="bar-chart-outline" size={18} color="#2C7FD6" />
-            <View>
-              <Text style={styles.statLabel}>Condition</Text>
-              <Text style={styles.statValue}>{analysis.condition}</Text>
-            </View>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={[
-            styles.collectionButton,
-            isInCollection && styles.collectionButtonActive,
-          ]}
-          onPress={onToggleCollection}
-          activeOpacity={0.8}
-        >
-          <Ionicons
-            name={isInCollection ? "checkmark-circle" : "folder-outline"}
-            size={20}
-            color={isInCollection ? "#1E8A4C" : "#FFFFFF"}
-          />
-          <Text
-            style={[
-              styles.collectionButtonText,
-              isInCollection && styles.collectionButtonTextActive,
-            ]}
-          >
-            {isInCollection ? "In Collection" : "Save to Collection"}
-          </Text>
-        </TouchableOpacity>
+        <Text style={styles.estimatedCondition}>
+          For condition: {selectedCondition ?? analysis.condition}
+        </Text>
       </View>
 
+      {/* Quick facts */}
+      <View style={styles.quickFactsRow}>
+        {quickFacts.map((item) => (
+          <View key={item.label} style={styles.quickFactCard}>
+            <Ionicons name={item.icon} size={17} color="#94602F" />
+            <Text style={styles.quickFactValue} numberOfLines={1}>
+              {item.value}
+            </Text>
+            <Text style={styles.quickFactLabel}>{item.label}</Text>
+          </View>
+        ))}
+      </View>
+
+      <TouchableOpacity
+        style={[
+          styles.collectionButton,
+          isInCollection && styles.collectionButtonActive,
+        ]}
+        onPress={onToggleCollection}
+        activeOpacity={0.82}
+      >
+        <Ionicons
+          name={isInCollection ? "checkmark-circle" : "add"}
+          size={19}
+          color={isInCollection ? "#3D7958" : "#FFFFFF"}
+        />
+        <Text
+          style={[
+            styles.collectionButtonText,
+            isInCollection && styles.collectionButtonTextActive,
+          ]}
+        >
+          {isInCollection ? "Added to collection" : "Add to collection"}
+        </Text>
+      </TouchableOpacity>
+
+      {/* Price guide */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
-          <Ionicons name="book-outline" size={18} color="#C9963B" />
+          <Ionicons name="pricetag-outline" size={17} color="#94602F" />
+          <Text style={styles.cardHeaderTitle}>Price by condition</Text>
+        </View>
+        <Text style={styles.sectionDescription}>
+          Values may vary based on condition and market demand.
+        </Text>
+        <View style={styles.priceTable}>
+          <View style={[styles.tableHeaderRow, styles.priceTableHeader]}>
+            <Text style={[styles.tableHeaderCell, styles.conditionColumn]}>
+              Condition
+            </Text>
+            <Text style={styles.tableHeaderCell}>Low</Text>
+            <Text style={styles.tableHeaderCell}>Average</Text>
+            <Text style={styles.tableHeaderCell}>High</Text>
+          </View>
+          {analysis.priceGuide.map((row) => {
+            const isSelected = row.condition === selectedCondition;
+            return (
+              <View
+                key={row.condition}
+                style={[styles.tableRow, isSelected && styles.tableRowSelected]}
+              >
+                <Text
+                  style={[
+                    styles.tableCell,
+                    styles.conditionColumn,
+                    styles.priceConditionText,
+                    isSelected && styles.priceSelectedText,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {row.condition}
+                </Text>
+                <Text style={styles.tableCell}>
+                  {formatMoney(analysis.currencySymbol, row.low)}
+                </Text>
+                <Text style={styles.tableCell}>
+                  {formatMoney(analysis.currencySymbol, row.average)}
+                </Text>
+                <Text style={styles.tableCell}>
+                  {formatMoney(analysis.currencySymbol, row.high)}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* About this coin */}
+      <View style={styles.card}>
+        <View style={styles.cardHeaderRow}>
+          <Ionicons name="book-outline" size={17} color="#94602F" />
           <Text style={styles.cardHeaderTitle}>About This Coin</Text>
         </View>
         <Text
@@ -537,23 +695,24 @@ function ReadyContent({
         <TouchableOpacity onPress={() => setAboutExpanded((v) => !v)}>
           <View style={styles.viewMoreRow}>
             <Text style={styles.viewMoreText}>
-              {aboutExpanded ? "View Less" : "View More"}
+              {aboutExpanded ? "Read less" : "Read more"}
             </Text>
             <Ionicons
               name={aboutExpanded ? "chevron-up" : "chevron-down"}
               size={14}
-              color="#C9963B"
+              color="#94602F"
             />
           </View>
         </TouchableOpacity>
       </View>
 
+      {/* Grade your coin */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
-          <Ionicons name="shield-checkmark-outline" size={18} color="#C9963B" />
+          <Ionicons name="shield-checkmark-outline" size={17} color="#94602F" />
           <Text style={styles.cardHeaderTitle}>Grade Your Coin</Text>
         </View>
-        <Text style={styles.gradeSubtitle}>
+        <Text style={styles.sectionDescription}>
           How would you rate the condition?
         </Text>
         <View style={styles.starsRow}>
@@ -569,9 +728,9 @@ function ReadyContent({
                     ? "star"
                     : "star-outline"
                 }
-                size={26}
-                color="#C9963B"
-                style={{ marginRight: 6 }}
+                size={28}
+                color="#BD8B3D"
+                style={{ marginHorizontal: 3 }}
               />
             </TouchableOpacity>
           ))}
@@ -583,73 +742,32 @@ function ReadyContent({
         )}
       </View>
 
+      {/* Coin specifications */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
-          <Ionicons
-            name="information-circle-outline"
-            size={18}
-            color="#C9963B"
-          />
-          <Text style={styles.cardHeaderTitle}>Details</Text>
+          <Ionicons name="list-outline" size={17} color="#94602F" />
+          <Text style={styles.cardHeaderTitle}>Specifications</Text>
         </View>
-        {details.map((row, i) => (
-          <View
-            key={row.label}
-            style={[styles.detailRow, i === 0 && { borderTopWidth: 0 }]}
-          >
-            <View style={styles.detailLabelRow}>
-              <Ionicons name={row.icon} size={16} color="#9A9A9A" />
-              <Text style={styles.detailLabel}>{row.label}</Text>
-            </View>
-            <Text style={styles.detailValue}>{row.value}</Text>
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.card}>
-        <View style={styles.cardHeaderRow}>
-          <Ionicons name="shield-outline" size={18} color="#C9963B" />
-          <Text style={styles.cardHeaderTitle}>Price Guide</Text>
-        </View>
-        <Text style={styles.gradeSubtitle}>
-          Values may vary based on condition and market demand.
-        </Text>
-
-        <View style={styles.tableHeaderRow}>
-          <Text style={[styles.tableHeaderCell, { flex: 1.3 }]}>Condition</Text>
-          <Text style={styles.tableHeaderCell}>Low</Text>
-          <Text style={styles.tableHeaderCell}>Average</Text>
-          <Text style={styles.tableHeaderCell}>High</Text>
-        </View>
-        {analysis.priceGuide.map((row) => {
-          const isSelected = row.condition === selectedCondition;
-          return (
+        <View style={styles.specificationsBox}>
+          {details.map((row, i) => (
             <View
-              key={row.condition}
-              style={[styles.tableRow, isSelected && styles.tableRowSelected]}
+              key={row.label}
+              style={[styles.detailRow, i === 0 && { borderTopWidth: 0 }]}
             >
-              <Text
-                style={[styles.tableCell, { flex: 1.3, fontWeight: "600" }]}
-              >
-                {row.condition}
-              </Text>
-              <Text style={styles.tableCell}>
-                {formatMoney(analysis.currencySymbol, row.low)}
-              </Text>
-              <Text style={styles.tableCell}>
-                {formatMoney(analysis.currencySymbol, row.average)}
-              </Text>
-              <Text style={styles.tableCell}>
-                {formatMoney(analysis.currencySymbol, row.high)}
-              </Text>
+              <View style={styles.detailLabelRow}>
+                <Ionicons name={row.icon} size={15} color="#9B9185" />
+                <Text style={styles.detailLabel}>{row.label}</Text>
+              </View>
+              <Text style={styles.detailValue}>{row.value}</Text>
             </View>
-          );
-        })}
+          ))}
+        </View>
       </View>
 
+      {/* History */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
-          <Ionicons name="time-outline" size={18} color="#C9963B" />
+          <Ionicons name="time-outline" size={17} color="#94602F" />
           <Text style={styles.cardHeaderTitle}>History</Text>
         </View>
         <Text
@@ -661,19 +779,19 @@ function ReadyContent({
         <TouchableOpacity onPress={() => setHistoryExpanded((v) => !v)}>
           <View style={styles.viewMoreRow}>
             <Text style={styles.viewMoreText}>
-              {historyExpanded ? "View Less" : "View More"}
+              {historyExpanded ? "Read less" : "Read more"}
             </Text>
             <Ionicons
               name={historyExpanded ? "chevron-up" : "chevron-down"}
               size={14}
-              color="#C9963B"
+              color="#94602F"
             />
           </View>
         </TouchableOpacity>
       </View>
 
+      {/* Collector's Insight remains available below the coin history. */}
       <CollectorInsightReward analysis={analysis} />
-
       <View style={{ height: 24 }} />
     </>
   );
@@ -682,33 +800,44 @@ function ReadyContent({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F1ECE4",
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingHorizontal: 18,
+    paddingTop: 5,
+    paddingBottom: 8,
   },
   headerTitle: {
-    fontSize: 17,
+    fontFamily: SERIF,
+    fontSize: 18,
     fontWeight: "700",
-    color: "#1B2A4A",
+    color: "#29241F",
+  },
+  headerIconButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#FAF7F2",
+    borderWidth: 1,
+    borderColor: "#E6DFD3",
+    alignItems: "center",
+    justifyContent: "center",
   },
   headerRightRow: {
     flexDirection: "row",
-    gap: 16,
+    gap: 9,
     alignItems: "center",
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 8,
+    paddingHorizontal: 18,
+    paddingBottom: 16,
   },
-
   centerFill: {
     flex: 1,
     alignItems: "center",
@@ -721,21 +850,24 @@ const styles = StyleSheet.create({
     borderRadius: 70,
   },
   loadingTitle: {
-    fontSize: 16,
+    fontFamily: SERIF,
+    fontSize: 17,
     fontWeight: "700",
-    color: "#1B2A4A",
+    color: "#29241F",
     marginTop: 16,
     textAlign: "center",
   },
   loadingSubtitle: {
+    fontFamily: SERIF,
     fontSize: 13,
-    color: "#8A8A8A",
+    color: "#81796F",
     marginTop: 6,
     textAlign: "center",
   },
   errorMessage: {
+    fontFamily: SERIF,
     fontSize: 13,
-    color: "#8A8A8A",
+    color: "#81796F",
     marginTop: 8,
     textAlign: "center",
     lineHeight: 19,
@@ -746,137 +878,253 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   retryButton: {
-    backgroundColor: "#1B2A4A",
+    backgroundColor: "#91603A",
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: 20,
   },
   retryButtonText: {
+    fontFamily: SERIF,
     color: "#FFFFFF",
-    fontWeight: "600",
+    fontWeight: "700",
     fontSize: 13,
   },
   backButton: {
-    backgroundColor: "#F0F0F0",
+    backgroundColor: "#E8E2D9",
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: 20,
   },
   backButtonText: {
-    color: "#4A4A4A",
-    fontWeight: "600",
+    fontFamily: SERIF,
+    color: "#51483E",
+    fontWeight: "700",
     fontSize: 13,
   },
 
-  card: {
-    backgroundColor: "#FAFAFA",
-    borderRadius: 18,
-    padding: 16,
-    marginTop: 16,
-  },
-  heroImageWrap: {
+  heroSection: {
+    marginTop: 4,
     alignItems: "center",
-    marginBottom: 12,
   },
-  heroImage: {
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    backgroundColor: "#EDEDED",
+  coinViewer: {
+    height: 218,
+    width: "100%",
+    backgroundColor: "#E8E3DA",
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    position: "relative",
+    paddingBottom: 15,
+  },
+  coinPhoto: {
+    width: 158,
+    height: 158,
+    borderRadius: 79,
+    backgroundColor: "#D8D2C8",
+    borderWidth: 3,
+    borderColor: "#C5BFB4",
   },
   heroImagePlaceholder: {
     alignItems: "center",
     justifyContent: "center",
   },
+  sidePreview: {
+    position: "absolute",
+    right: 10,
+    top: 10,
+    width: 48,
+    minHeight: 57,
+    padding: 4,
+    borderRadius: 12,
+    backgroundColor: "#FAF7F2",
+    borderWidth: 1,
+    borderColor: "#DCD4C8",
+    alignItems: "center",
+  },
+  sidePreviewImage: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#D8D2C8",
+  },
+  sidePreviewLabel: {
+    fontFamily: SERIF,
+    fontSize: 9,
+    color: "#5F574D",
+    marginTop: 2,
+  },
+  sideTabs: {
+    position: "absolute",
+    bottom: 9,
+    alignSelf: "center",
+    flexDirection: "row",
+    backgroundColor: "#FAF7F2",
+    borderRadius: 18,
+    padding: 3,
+    borderWidth: 1,
+    borderColor: "#DED6CA",
+    width: 142,
+  },
+  sideTab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 5,
+    borderRadius: 15,
+  },
+  sideTabActive: {
+    backgroundColor: "#91603A",
+  },
+  sideTabText: {
+    fontFamily: SERIF,
+    fontSize: 11,
+    color: "#746B60",
+    fontWeight: "600",
+  },
+  sideTabTextActive: {
+    color: "#FFFFFF",
+  },
   coinName: {
-    fontSize: 20,
+    fontFamily: SERIF,
+    fontSize: 23,
     fontWeight: "700",
-    color: "#1B2A4A",
+    color: "#29241F",
     textAlign: "center",
+    marginTop: 12,
   },
   coinOrigin: {
-    fontSize: 13,
-    color: "#9A9A9A",
+    fontFamily: SERIF,
+    fontSize: 12,
+    color: "#7D756B",
     textAlign: "center",
-    marginTop: 2,
+    marginTop: 3,
+  },
+  heroBadgeRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: 8,
   },
   rarityBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    alignSelf: "center",
     paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    marginTop: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
   },
   rarityBadgeText: {
-    fontSize: 11.5,
-    fontWeight: "700",
-  },
-  estimatedLabel: {
-    fontSize: 12,
-    color: "#9A9A9A",
-    textAlign: "center",
-    marginTop: 16,
-  },
-  estimatedValue: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: "#1E8A4C",
-    textAlign: "center",
-    marginTop: 2,
-  },
-  statsRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 16,
-  },
-  statChip: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  statLabel: {
+    fontFamily: SERIF,
     fontSize: 10.5,
-    color: "#9A9A9A",
-  },
-  statValue: {
-    fontSize: 13,
     fontWeight: "700",
-    color: "#1B2A4A",
-    marginTop: 1,
+    textTransform: "capitalize",
   },
 
+  estimatedCard: {
+    backgroundColor: "#DDE1DD",
+    borderRadius: 19,
+    paddingHorizontal: 15,
+    paddingVertical: 13,
+    marginTop: 13,
+  },
+  estimatedTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  estimatedLabel: {
+    fontFamily: SERIF,
+    fontSize: 11.5,
+    color: "#6F756F",
+  },
+  rarityTag: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  rarityTagText: {
+    fontFamily: SERIF,
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  estimatedValue: {
+    fontFamily: SERIF,
+    fontSize: 23,
+    fontWeight: "700",
+    color: "#8D542B",
+    marginTop: 3,
+  },
+  estimatedCondition: {
+    fontFamily: SERIF,
+    fontSize: 10.5,
+    color: "#6F756F",
+    marginTop: 2,
+  },
+  quickFactsRow: {
+    flexDirection: "row",
+    gap: 7,
+    marginTop: 10,
+  },
+  quickFactCard: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 65,
+    backgroundColor: "#FAF7F2",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E4DCD0",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 5,
+    paddingVertical: 7,
+  },
+  quickFactValue: {
+    fontFamily: SERIF,
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#342D26",
+    marginTop: 4,
+    maxWidth: "100%",
+  },
+  quickFactLabel: {
+    fontFamily: SERIF,
+    fontSize: 9.5,
+    color: "#8A8176",
+    marginTop: 1,
+  },
   collectionButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#1B2A4A",
-    borderRadius: 14,
+    backgroundColor: "#91603A",
+    borderRadius: 24,
     paddingVertical: 14,
-    marginTop: 16,
+    marginTop: 10,
   },
   collectionButtonActive: {
-    backgroundColor: "#DCF3E4",
+    backgroundColor: "#E1EEE4",
     borderWidth: 1,
-    borderColor: "#1E8A4C",
+    borderColor: "#9AB9A2",
   },
   collectionButtonText: {
+    fontFamily: SERIF,
     color: "#FFFFFF",
     fontSize: 14,
     fontWeight: "700",
   },
   collectionButtonTextActive: {
-    color: "#1E8A4C",
+    color: "#3D7958",
   },
 
+  card: {
+    backgroundColor: "#FAF7F2",
+    borderColor: "#E6DFD3",
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 14,
+    marginTop: 13,
+  },
   cardHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -884,99 +1132,146 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   cardHeaderTitle: {
-    fontSize: 14.5,
+    fontFamily: SERIF,
+    fontSize: 15,
     fontWeight: "700",
-    color: "#1B2A4A",
+    color: "#302A24",
+  },
+  sectionDescription: {
+    fontFamily: SERIF,
+    fontSize: 11.5,
+    color: "#898176",
+    lineHeight: 16,
+    marginBottom: 8,
   },
   bodyText: {
+    fontFamily: SERIF,
     fontSize: 13,
-    color: "#5A5A5A",
+    color: "#5F574E",
     lineHeight: 20,
   },
   viewMoreRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
+    gap: 4,
     marginTop: 8,
   },
   viewMoreText: {
+    fontFamily: SERIF,
     fontSize: 12,
-    fontWeight: "600",
-    color: "#C9963B",
+    fontWeight: "700",
+    color: "#91603A",
   },
 
-  gradeSubtitle: {
-    fontSize: 12,
-    color: "#9A9A9A",
-    marginBottom: 10,
+  priceTable: {
+    borderWidth: 1,
+    borderColor: "#E1D9CD",
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: "#FCFAF6",
   },
+  tableHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 9,
+    paddingHorizontal: 7,
+  },
+  priceTableHeader: {
+    backgroundColor: "#F1ECE4",
+    borderBottomWidth: 1,
+    borderBottomColor: "#E1D9CD",
+  },
+  tableHeaderCell: {
+    flex: 1,
+    fontFamily: SERIF,
+    fontSize: 9.5,
+    fontWeight: "700",
+    color: "#8A8176",
+    textAlign: "right",
+  },
+  conditionColumn: {
+    flex: 1.28,
+    textAlign: "left",
+  },
+  tableRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 10,
+    paddingHorizontal: 7,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEE8DF",
+  },
+  tableRowSelected: {
+    backgroundColor: "#EFE5D8",
+  },
+  tableCell: {
+    flex: 1,
+    fontFamily: SERIF,
+    fontSize: 9.5,
+    color: "#39332C",
+    textAlign: "right",
+  },
+  priceConditionText: {
+    fontWeight: "600",
+  },
+  priceSelectedText: {
+    color: "#8D542B",
+    fontWeight: "700",
+  },
+
   starsRow: {
     flexDirection: "row",
     justifyContent: "center",
-    marginVertical: 4,
+    marginVertical: 5,
   },
   conditionPill: {
     alignSelf: "center",
-    backgroundColor: "#DCF3E4",
+    backgroundColor: "#E1EEE4",
     paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderRadius: 10,
-    marginTop: 8,
+    paddingVertical: 5,
+    borderRadius: 14,
+    marginTop: 5,
   },
   conditionPillText: {
-    fontSize: 12,
+    fontFamily: SERIF,
+    fontSize: 11.5,
     fontWeight: "700",
-    color: "#1E8A4C",
+    color: "#477657",
   },
 
+  specificationsBox: {
+    borderWidth: 1,
+    borderColor: "#E1D9CD",
+    borderRadius: 14,
+    backgroundColor: "#FCFAF6",
+    paddingHorizontal: 10,
+  },
   detailRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: "#EFEFEF",
+    borderTopColor: "#EAE3D9",
+    gap: 10,
   },
   detailLabelRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    flex: 1,
   },
   detailLabel: {
-    fontSize: 12.5,
-    color: "#7A7A7A",
+    fontFamily: SERIF,
+    fontSize: 11.5,
+    color: "#7D756B",
   },
   detailValue: {
-    fontSize: 12.5,
-    fontWeight: "600",
-    color: "#1B2A4A",
-  },
-
-  tableHeaderRow: {
-    flexDirection: "row",
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EFEFEF",
-  },
-  tableHeaderCell: {
-    flex: 1,
-    fontSize: 11,
+    fontFamily: SERIF,
+    fontSize: 11.5,
     fontWeight: "700",
-    color: "#9A9A9A",
-  },
-  tableRow: {
-    flexDirection: "row",
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F2F2F2",
-  },
-  tableRowSelected: {
-    backgroundColor: "#FBF1DE",
-    borderRadius: 8,
-  },
-  tableCell: {
-    flex: 1,
-    fontSize: 12,
-    color: "#1B2A4A",
+    color: "#342D26",
+    textAlign: "right",
+    flexShrink: 1,
   },
 });
