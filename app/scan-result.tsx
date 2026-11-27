@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -19,6 +20,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { consumePendingImage, PendingImage } from "../lib/pendingImage";
+import { setPendingCoinReport } from "../lib/pendingCoinReport";
 import { analyzeCoinImage, CoinAnalysis } from "../lib/openrouter";
 import {
   getScanRecordById,
@@ -420,6 +422,11 @@ export default function ScanResult() {
         visible={isShareSheetVisible && state.phase === "ready"}
         analysis={state.phase === "ready" ? state.analysis : null}
         imageUri={image?.uri}
+        backImageUri={image?.backUri ?? undefined}
+        imageBase64={image?.base64 ?? undefined}
+        backImageBase64={image?.backBase64 ?? undefined}
+        imageMimeType={image?.mimeType}
+        backImageMimeType={image?.backMimeType ?? undefined}
         onClose={() => setIsShareSheetVisible(false)}
       />
     </SafeAreaView>
@@ -821,34 +828,66 @@ type CoinShareSheetProps = {
   visible: boolean;
   analysis: CoinAnalysis | null;
   imageUri?: string;
+  backImageUri?: string;
+  imageBase64?: string;
+  backImageBase64?: string;
+  imageMimeType?: string;
+  backImageMimeType?: string;
   onClose: () => void;
 };
+
+function buildCoinSummaryTable(analysis: CoinAnalysis) {
+  const valueRange = `${formatMoney(analysis.currencySymbol, analysis.estimatedValueLow)} – ${formatMoney(analysis.currencySymbol, analysis.estimatedValueHigh)}`;
+  const clean = (value: string | number) =>
+    String(value ?? "Not available")
+      .replace(/[\t\r\n]+/g, " ")
+      .trim();
+  const rows: string[] = [
+    "COINSCOPE COIN DETAILS\tVALUE",
+    `Coin name\t${clean(analysis.name)}`,
+    `Country\t${clean(`${analysis.country} ${analysis.countryFlagEmoji}`)}`,
+    `Year\t${clean(analysis.year)}`,
+    `Denomination\t${clean(analysis.denomination)}`,
+    `Material\t${clean(analysis.material)}`,
+    `Weight\t${clean(analysis.weight)}`,
+    `Diameter\t${clean(analysis.diameter)}`,
+    `Thickness\t${clean(analysis.thickness)}`,
+    `Shape\t${clean(analysis.shape)}`,
+    `Mint\t${clean(analysis.mint)}`,
+    `Rarity\t${clean(analysis.rarity)}`,
+    `Condition\t${clean(analysis.condition)}`,
+    `Estimated value\t${clean(valueRange)}`,
+    `About this coin\t${clean(analysis.about)}`,
+    `History\t${clean(analysis.history)}`,
+    "",
+    "PRICE GUIDE",
+    "Condition\tLow\tAverage\tHigh",
+    ...analysis.priceGuide.map(
+      (row) =>
+        `${clean(row.condition)}\t${formatMoney(analysis.currencySymbol, row.low)}\t${formatMoney(analysis.currencySymbol, row.average)}\t${formatMoney(analysis.currencySymbol, row.high)}`,
+    ),
+  ];
+
+  return rows.join("\n");
+}
 
 function CoinShareSheet({
   visible,
   analysis,
   imageUri,
+  backImageUri,
+  imageBase64,
+  backImageBase64,
+  imageMimeType,
+  backImageMimeType,
   onClose,
 }: CoinShareSheetProps) {
+  const router = useRouter();
   if (!analysis) return null;
 
   const valueRange = `${formatMoney(analysis.currencySymbol, analysis.estimatedValueLow)} – ${formatMoney(analysis.currencySymbol, analysis.estimatedValueHigh)}`;
   const summary = `${analysis.name} · ${analysis.country} · ${analysis.year}\nEstimated value: ${valueRange}\nCondition: ${analysis.condition}\nMaterial: ${analysis.material}`;
-  const fullReport = [
-    `COIN DETAILS — ${analysis.name}`,
-    `${analysis.country} · ${analysis.year} · ${analysis.material}`,
-    `Estimated value: ${valueRange}`,
-    `Rarity: ${analysis.rarity}`,
-    `Condition: ${analysis.condition}`,
-    `Denomination: ${analysis.denomination}`,
-    `Weight: ${analysis.weight}`,
-    `Diameter: ${analysis.diameter}`,
-    `Thickness: ${analysis.thickness}`,
-    `Shape: ${analysis.shape}`,
-    `Mint: ${analysis.mint}`,
-    `\nAbout this coin\n${analysis.about}`,
-    `\nHistory\n${analysis.history}`,
-  ].join("\n");
+  const fullReport = buildCoinSummaryTable(analysis);
 
   const shareText = async (message: string, title: string) => {
     try {
@@ -857,6 +896,34 @@ function CoinShareSheet({
       console.warn("Unable to share coin details:", error);
       Alert.alert("Unable to share", "Please try again.");
     }
+  };
+
+  const copyCoinSummary = async () => {
+    try {
+      await Clipboard.setStringAsync(buildCoinSummaryTable(analysis));
+      onClose();
+      Alert.alert(
+        "Coin details copied",
+        "All coin details and the price guide have been copied as a tabular text table.",
+      );
+    } catch (error) {
+      console.warn("Unable to copy coin details:", error);
+      Alert.alert("Unable to copy", "Please try again.");
+    }
+  };
+
+  const openPdfReport = () => {
+    setPendingCoinReport({
+      analysis,
+      frontImageUri: imageUri,
+      backImageUri,
+      frontBase64: imageBase64,
+      backBase64: backImageBase64,
+      frontMimeType: imageMimeType,
+      backMimeType: backImageMimeType,
+    });
+    onClose();
+    router.push("/coin-report");
   };
 
   const openExternalApp = async (url: string, appName: string) => {
@@ -915,9 +982,9 @@ function CoinShareSheet({
   }[] = [
     {
       title: "Copy coin summary",
-      subtitle: "Name, year, value as text",
+      subtitle: "All coin details in a table format",
       icon: "document-outline",
-      onPress: () => void shareText(summary, "Coin summary"),
+      onPress: () => void copyCoinSummary(),
     },
     {
       title: "Share coin card",
@@ -927,10 +994,9 @@ function CoinShareSheet({
     },
     {
       title: "Share PDF report",
-      subtitle: "Full coin details and history as text",
+      subtitle: "View and share a formatted PDF report",
       icon: "download-outline",
-      onPress: () =>
-        void shareText(fullReport, `Coin report: ${analysis.name}`),
+      onPress: () => openPdfReport(),
     },
   ];
 
