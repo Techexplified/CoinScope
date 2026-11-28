@@ -23,6 +23,8 @@ import {
 } from "../lib/scanHistory";
 import { getCollection } from "../lib/collection";
 import { getProfile, UserProfile } from "../lib/profile";
+import { getAppearanceSettings } from "../lib/appearance";
+import type { AppearanceTheme } from "../lib/appearance";
 import { SERIF, StarCoin } from "./components/OnboardingShared";
 import BottomTabBar from "./components/BottomTabBar";
 import HomeBannerAd from "./components/HomeBannerAd";
@@ -74,6 +76,8 @@ export default function Index() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [profileMenuVisible, setProfileMenuVisible] = useState(false);
+  const [appearanceTheme, setAppearanceTheme] =
+    useState<AppearanceTheme>("light");
 
   const recentScans = fullHistory.slice(0, 6);
 
@@ -81,12 +85,18 @@ export default function Index() {
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
-      Promise.all([getScanHistory(), getCollection(), getProfile()])
-        .then(([history, coll, prof]) => {
+      Promise.all([
+        getScanHistory(),
+        getCollection(),
+        getProfile(),
+        getAppearanceSettings(),
+      ])
+        .then(([history, coll, prof, appearance]) => {
           if (isActive) {
             setFullHistory(history);
             setCollection(coll);
             setProfile(prof);
+            setAppearanceTheme(appearance.theme);
             setHistoryLoaded(true);
           }
         })
@@ -425,11 +435,10 @@ export default function Index() {
           setProfileMenuVisible(false);
           router.push("/collection");
         }}
+        appearanceTheme={appearanceTheme}
         onPressAppearance={() => {
-          Alert.alert(
-            "Appearance",
-            "Theme preference is currently set to Light mode.",
-          );
+          setProfileMenuVisible(false);
+          router.push("/appearance");
         }}
         onPressHelp={() => {
           Alert.alert(

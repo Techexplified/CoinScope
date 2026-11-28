@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { UserProfile } from "../../lib/profile";
+import { AppearanceTheme } from "../../lib/appearance";
 import { SERIF } from "./OnboardingShared";
 
 interface ProfileMenuSheetProps {
@@ -20,6 +21,7 @@ interface ProfileMenuSheetProps {
   onClose: () => void;
   profile: UserProfile | null;
   downloadsCount?: number;
+  appearanceTheme?: AppearanceTheme;
   onPressProfile: () => void;
   onPressDownloads?: () => void;
   onPressAppearance?: () => void;
@@ -31,6 +33,7 @@ export default function ProfileMenuSheet({
   onClose,
   profile,
   downloadsCount = 0,
+  appearanceTheme = "light",
   onPressProfile,
   onPressDownloads,
   onPressAppearance,
@@ -112,9 +115,7 @@ export default function ProfileMenuSheet({
               </View>
               <View style={styles.menuItemTextWrap}>
                 <Text style={styles.menuItemTitle}>Profile</Text>
-                <Text style={styles.menuItemSubtitle}>
-                  View & edit details
-                </Text>
+                <Text style={styles.menuItemSubtitle}>View & edit details</Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color="#9C9488" />
             </TouchableOpacity>
@@ -155,9 +156,13 @@ export default function ProfileMenuSheet({
               </View>
               <View style={styles.menuItemTextWrap}>
                 <Text style={styles.menuItemTitle}>Appearance</Text>
-                <Text style={styles.menuItemSubtitle}>Light / Dark / System</Text>
+                <Text style={styles.menuItemSubtitle}>
+                  Light / Dark / System
+                </Text>
               </View>
-              <Text style={styles.appearanceStatusText}>Light</Text>
+              <Text style={styles.appearanceStatusText}>
+                {appearanceTheme[0].toUpperCase() + appearanceTheme.slice(1)}
+              </Text>
               <Ionicons name="chevron-forward" size={17} color="#9C9488" />
             </TouchableOpacity>
 
