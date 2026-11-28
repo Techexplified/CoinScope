@@ -419,7 +419,7 @@ export default function Index() {
         downloadsCount={collection.length}
         onPressProfile={() => {
           setProfileMenuVisible(false);
-          router.push("/onboarding-profile");
+          router.push("/profile");
         }}
         onPressDownloads={() => {
           setProfileMenuVisible(false);

@@ -11,6 +11,10 @@ export interface UserProfile {
   username: string;
   country: string;
   level: CollectorLevel;
+  /** Optional contact number. */
+  phone?: string;
+  /** Original profile creation time; preserved when the profile is edited. */
+  createdAt?: number;
   /** Permanent file:// URI of the profile photo, or null. */
   photoUri: string | null;
   updatedAt: number;
@@ -21,7 +25,9 @@ export async function getProfile(): Promise<UserProfile | null> {
     const raw = await AsyncStorage.getItem(PROFILE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? (parsed as UserProfile) : null;
+    return parsed && typeof parsed === "object"
+      ? (parsed as UserProfile)
+      : null;
   } catch {
     return null;
   }
@@ -59,4 +65,22 @@ export async function saveProfilePhotoPermanently(
     }
   }
   return destination.uri;
+}
+
+/** Removes the locally stored profile and its app-managed photo. */
+export async function deleteProfile(): Promise<void> {
+  const current = await getProfile();
+  await AsyncStorage.removeItem(PROFILE_KEY);
+
+  if (current?.photoUri) {
+    try {
+      const dir = new Directory(Paths.document, PROFILE_DIR);
+      if (current.photoUri.startsWith(dir.uri)) {
+        const photo = new File(current.photoUri);
+        if (photo.exists) photo.delete();
+      }
+    } catch {
+      // Removing the profile record is the important operation.
+    }
+  }
 }

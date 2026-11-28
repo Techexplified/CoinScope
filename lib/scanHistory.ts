@@ -4,6 +4,7 @@ import * as FileSystem from "expo-file-system";
 
 const STORAGE_KEY = "coinscope:scan_history";
 const MAX_HISTORY_ITEMS = 50;
+const TOTAL_SCAN_COUNT_KEY = "coinscope:total_scan_count";
 
 export type ScanRecord = {
   id: string;
@@ -50,6 +51,14 @@ export async function saveScanRecord(input: {
   const updated = [record, ...existing].slice(0, MAX_HISTORY_ITEMS);
 
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+
+  // Keep a lifetime counter separately because the visible scan history is capped.
+  const storedTotal = await AsyncStorage.getItem(TOTAL_SCAN_COUNT_KEY);
+  const parsedTotal = storedTotal ? Number.parseInt(storedTotal, 10) : NaN;
+  const total = Number.isFinite(parsedTotal)
+    ? Math.max(parsedTotal, existing.length)
+    : existing.length;
+  await AsyncStorage.setItem(TOTAL_SCAN_COUNT_KEY, String(total + 1));
   return record;
 }
 
@@ -75,4 +84,21 @@ export async function deleteScanRecord(id: string): Promise<void> {
 
 export async function clearScanHistory(): Promise<void> {
   await AsyncStorage.removeItem(STORAGE_KEY);
+}
+
+/** Returns the lifetime number of successful coin scans. Older installs are
+ * initialized from the scan records that are still available locally. */
+export async function getTotalScanCount(): Promise<number> {
+  try {
+    const stored = await AsyncStorage.getItem(TOTAL_SCAN_COUNT_KEY);
+    if (stored !== null) {
+      const parsed = Number.parseInt(stored, 10);
+      if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+    }
+    const existing = await getScanHistory();
+    await AsyncStorage.setItem(TOTAL_SCAN_COUNT_KEY, String(existing.length));
+    return existing.length;
+  } catch {
+    return (await getScanHistory()).length;
+  }
 }
