@@ -1,3 +1,4 @@
+import { useAppTheme, getAppPalette, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -62,18 +63,26 @@ const CONDITION_STARS: Record<string, number> = {
 
 const STAR_CONDITIONS = ["Poor", "Fair", "Good", "Very Fine", "Uncirculated"];
 
-const RARITY_COLORS: Record<string, { bg: string; color: string }> = {
-  Common: { bg: "#DCF3E4", color: "#1E8A4C" },
-  Uncommon: { bg: "#FBF0D2", color: "#B8860B" },
-  Rare: { bg: "#E9E1FB", color: "#6C4FCC" },
-  "Very Rare": { bg: "#FBE4D5", color: "#C2662A" },
-};
+function getRarityColors(rarity: string): { bg: string; color: string } {
+  const palette = getAppPalette();
+  if (palette.mode === "dark") {
+    if (rarity === "Uncommon") return { bg: palette.warningSurface, color: palette.warning };
+    if (rarity === "Rare") return { bg: palette.surfaceRaised, color: palette.accent };
+    if (rarity === "Very Rare") return { bg: palette.warningSurface, color: palette.warning };
+    return { bg: palette.successSurface, color: palette.success };
+  }
+  if (rarity === "Uncommon") return { bg: "#FBF0D2", color: "#B8860B" };
+  if (rarity === "Rare") return { bg: "#E9E1FB", color: "#6C4FCC" };
+  if (rarity === "Very Rare") return { bg: "#FBE4D5", color: "#C2662A" };
+  return { bg: "#DCF3E4", color: "#1E8A4C" };
+}
 
 function formatMoney(symbol: string, amount: number) {
   return `${symbol}${Math.round(amount).toLocaleString("en-IN")}`;
 }
 
 export default function ScanResult() {
+  const appTheme = useAppTheme();
   const router = useRouter();
   const { recordId } = useLocalSearchParams<{ recordId?: string }>();
   const [image, setImage] = useState<PendingImage | null>(null);
@@ -298,7 +307,7 @@ export default function ScanResult() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F1ECE4" />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       {/* Header */}
       <View style={styles.header}>
@@ -332,7 +341,7 @@ export default function ScanResult() {
             }
           }}
         >
-          <Ionicons name="chevron-back" size={22} color="#29241F" />
+          <Ionicons name="chevron-back" size={22} color={themeColor("#29241F", "color")} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Coin Details</Text>
         <View style={styles.headerRightRow}>
@@ -344,7 +353,7 @@ export default function ScanResult() {
             <Ionicons
               name={isFav ? "heart" : "heart-outline"}
               size={22}
-              color={isFav ? "#D6455D" : "#1B2A4A"}
+              color={isFav ? themeColor("#D6455D", "color") : themeColor("#1B2A4A", "color")}
             />
           </TouchableOpacity>
           <TouchableOpacity
@@ -354,7 +363,7 @@ export default function ScanResult() {
             accessibilityLabel="Share coin"
             onPress={() => setIsShareSheetVisible(true)}
           >
-            <Ionicons name="share-social-outline" size={20} color="#29241F" />
+            <Ionicons name="share-social-outline" size={20} color={themeColor("#29241F", "color")} />
           </TouchableOpacity>
         </View>
       </View>
@@ -366,7 +375,7 @@ export default function ScanResult() {
           )}
           <ActivityIndicator
             size="large"
-            color="#C9963B"
+            color={themeColor("#C9963B", "color")}
             style={{ marginTop: 20 }}
           />
           <Text style={styles.loadingTitle}>Analyzing your coin…</Text>
@@ -378,7 +387,7 @@ export default function ScanResult() {
 
       {state.phase === "error" && (
         <View style={styles.centerFill}>
-          <Ionicons name="alert-circle-outline" size={48} color="#C2662A" />
+          <Ionicons name="alert-circle-outline" size={48} color={themeColor("#C2662A", "color")} />
           <Text style={styles.loadingTitle}>Could not analyze this coin</Text>
           <Text style={styles.errorMessage}>{state.message}</Text>
           <View style={styles.errorButtonsRow}>
@@ -454,7 +463,7 @@ function ReadyContent({
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [activeSide, setActiveSide] = useState<"front" | "back">("front");
 
-  const rarityStyle = RARITY_COLORS[analysis.rarity] ?? RARITY_COLORS.Common;
+  const rarityStyle = getRarityColors(analysis.rarity || "Common");
   const selectedCondition =
     selectedStars != null
       ? STAR_CONDITIONS[selectedStars - 1]
@@ -518,7 +527,7 @@ function ReadyContent({
             />
           ) : (
             <View style={[styles.coinPhoto, styles.heroImagePlaceholder]}>
-              <Ionicons name="image-outline" size={40} color="#9F988E" />
+              <Ionicons name="image-outline" size={40} color={themeColor("#9F988E", "color")} />
             </View>
           )}
 
@@ -532,7 +541,8 @@ function ReadyContent({
             >
               <Image
                 source={{
-                  uri: activeSide === "front" ? backImageUri! : imageUri!,
+                  uri:
+                    activeSide === "front" ? backImageUri! : imageUri!,
                 }}
                 style={styles.sidePreviewImage}
                 resizeMode="cover"
@@ -592,9 +602,7 @@ function ReadyContent({
             style={[styles.rarityBadge, { backgroundColor: rarityStyle.bg }]}
           >
             <Ionicons name="star" size={11} color={rarityStyle.color} />
-            <Text
-              style={[styles.rarityBadgeText, { color: rarityStyle.color }]}
-            >
+            <Text style={[styles.rarityBadgeText, { color: rarityStyle.color }]}>
               {analysis.rarity} coin
             </Text>
           </View>
@@ -624,7 +632,7 @@ function ReadyContent({
       <View style={styles.quickFactsRow}>
         {quickFacts.map((item) => (
           <View key={item.label} style={styles.quickFactCard}>
-            <Ionicons name={item.icon} size={17} color="#94602F" />
+            <Ionicons name={item.icon} size={17} color={themeColor("#94602F", "color")} />
             <Text style={styles.quickFactValue} numberOfLines={1}>
               {item.value}
             </Text>
@@ -644,7 +652,7 @@ function ReadyContent({
         <Ionicons
           name={isInCollection ? "checkmark-circle" : "add"}
           size={19}
-          color={isInCollection ? "#3D7958" : "#FFFFFF"}
+          color={isInCollection ? themeColor("#3D7958", "color") : themeColor("#FFFFFF", "color")}
         />
         <Text
           style={[
@@ -659,7 +667,7 @@ function ReadyContent({
       {/* Price guide */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
-          <Ionicons name="pricetag-outline" size={17} color="#94602F" />
+          <Ionicons name="pricetag-outline" size={17} color={themeColor("#94602F", "color")} />
           <Text style={styles.cardHeaderTitle}>Price by condition</Text>
         </View>
         <Text style={styles.sectionDescription}>
@@ -679,7 +687,10 @@ function ReadyContent({
             return (
               <View
                 key={row.condition}
-                style={[styles.tableRow, isSelected && styles.tableRowSelected]}
+                style={[
+                  styles.tableRow,
+                  isSelected && styles.tableRowSelected,
+                ]}
               >
                 <Text
                   style={[
@@ -710,7 +721,7 @@ function ReadyContent({
       {/* About this coin */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
-          <Ionicons name="book-outline" size={17} color="#94602F" />
+          <Ionicons name="book-outline" size={17} color={themeColor("#94602F", "color")} />
           <Text style={styles.cardHeaderTitle}>About This Coin</Text>
         </View>
         <Text
@@ -727,7 +738,7 @@ function ReadyContent({
             <Ionicons
               name={aboutExpanded ? "chevron-up" : "chevron-down"}
               size={14}
-              color="#94602F"
+              color={themeColor("#94602F", "color")}
             />
           </View>
         </TouchableOpacity>
@@ -736,7 +747,7 @@ function ReadyContent({
       {/* Grade your coin */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
-          <Ionicons name="shield-checkmark-outline" size={17} color="#94602F" />
+          <Ionicons name="shield-checkmark-outline" size={17} color={themeColor("#94602F", "color")} />
           <Text style={styles.cardHeaderTitle}>Grade Your Coin</Text>
         </View>
         <Text style={styles.sectionDescription}>
@@ -756,7 +767,7 @@ function ReadyContent({
                     : "star-outline"
                 }
                 size={28}
-                color="#BD8B3D"
+                color={themeColor("#BD8B3D", "color")}
                 style={{ marginHorizontal: 3 }}
               />
             </TouchableOpacity>
@@ -772,17 +783,24 @@ function ReadyContent({
       {/* Coin specifications */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
-          <Ionicons name="list-outline" size={17} color="#94602F" />
+          <Ionicons
+            name="list-outline"
+            size={17}
+            color={themeColor("#94602F", "color")}
+          />
           <Text style={styles.cardHeaderTitle}>Specifications</Text>
         </View>
         <View style={styles.specificationsBox}>
           {details.map((row, i) => (
             <View
               key={row.label}
-              style={[styles.detailRow, i === 0 && { borderTopWidth: 0 }]}
+              style={[
+                styles.detailRow,
+                i === 0 && { borderTopWidth: 0 },
+              ]}
             >
               <View style={styles.detailLabelRow}>
-                <Ionicons name={row.icon} size={15} color="#9B9185" />
+                <Ionicons name={row.icon} size={15} color={themeColor("#9B9185", "color")} />
                 <Text style={styles.detailLabel}>{row.label}</Text>
               </View>
               <Text style={styles.detailValue}>{row.value}</Text>
@@ -794,7 +812,7 @@ function ReadyContent({
       {/* History */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
-          <Ionicons name="time-outline" size={17} color="#94602F" />
+          <Ionicons name="time-outline" size={17} color={themeColor("#94602F", "color")} />
           <Text style={styles.cardHeaderTitle}>History</Text>
         </View>
         <Text
@@ -811,7 +829,7 @@ function ReadyContent({
             <Ionicons
               name={historyExpanded ? "chevron-up" : "chevron-down"}
               size={14}
-              color="#94602F"
+              color={themeColor("#94602F", "color")}
             />
           </View>
         </TouchableOpacity>
@@ -823,6 +841,7 @@ function ReadyContent({
     </>
   );
 }
+
 
 type CoinShareSheetProps = {
   visible: boolean;
@@ -839,9 +858,7 @@ type CoinShareSheetProps = {
 function buildCoinSummaryTable(analysis: CoinAnalysis) {
   const valueRange = `${formatMoney(analysis.currencySymbol, analysis.estimatedValueLow)} – ${formatMoney(analysis.currencySymbol, analysis.estimatedValueHigh)}`;
   const clean = (value: string | number) =>
-    String(value ?? "Not available")
-      .replace(/[\t\r\n]+/g, " ")
-      .trim();
+    String(value ?? "Not available").replace(/[\t\r\n]+/g, " ").trim();
   const rows: string[] = [
     "COINSCOPE COIN DETAILS\tVALUE",
     `Coin name\t${clean(analysis.name)}`,
@@ -893,8 +910,8 @@ function CoinShareSheet({
     try {
       await Share.share({ message, title });
     } catch (error) {
-      console.warn("Unable to share coin details:", error);
-      Alert.alert("Unable to share", "Please try again.");
+      console.warn('Unable to share coin details:', error);
+      Alert.alert('Unable to share', 'Please try again.');
     }
   };
 
@@ -933,25 +950,19 @@ function CoinShareSheet({
       await Linking.openURL(url);
     } catch (error) {
       console.warn(`Unable to open ${appName}:`, error);
-      Alert.alert(
-        `${appName} unavailable`,
-        `No ${appName} app could open this action.`,
-      );
+      Alert.alert(`${appName} unavailable`, `No ${appName} app could open this action.`);
     }
   };
 
   const openMessages = () => {
-    const separator = Platform.OS === "ios" ? "&" : "?";
-    void openExternalApp(
-      `sms:${separator}body=${encodeURIComponent(summary)}`,
-      "Messages",
-    );
+    const separator = Platform.OS === 'ios' ? '&' : '?';
+    void openExternalApp(`sms:${separator}body=${encodeURIComponent(summary)}`, 'Messages');
   };
 
   const openEmail = () => {
     const subject = encodeURIComponent(`Coin details: ${analysis.name}`);
     const body = encodeURIComponent(summary);
-    void openExternalApp(`mailto:?subject=${subject}&body=${body}`, "Email");
+    void openExternalApp(`mailto:?subject=${subject}&body=${body}`, 'Email');
   };
 
   const quickActions: {
@@ -959,17 +970,16 @@ function CoinShareSheet({
     icon: keyof typeof Ionicons.glyphMap;
     onPress: () => void;
   }[] = [
-    { label: "Messages", icon: "call-outline", onPress: openMessages },
-    { label: "Email", icon: "mail-outline", onPress: openEmail },
+    { label: 'Messages', icon: 'call-outline', onPress: openMessages },
+    { label: 'Email', icon: 'mail-outline', onPress: openEmail },
     {
-      label: "Drive",
-      icon: "folder-outline",
-      onPress: () =>
-        void shareText(fullReport, `Coin report: ${analysis.name}`),
+      label: 'Drive',
+      icon: 'folder-outline',
+      onPress: () => void shareText(fullReport, `Coin report: ${analysis.name}`),
     },
     {
-      label: "More",
-      icon: "ellipsis-vertical",
+      label: 'More',
+      icon: 'ellipsis-vertical',
       onPress: () => void shareText(summary, `Share ${analysis.name}`),
     },
   ];
@@ -981,21 +991,21 @@ function CoinShareSheet({
     onPress: () => void;
   }[] = [
     {
-      title: "Copy coin summary",
-      subtitle: "All coin details in a table format",
-      icon: "document-outline",
+      title: 'Copy coin summary',
+      subtitle: 'All coin details in a table format',
+      icon: 'document-outline',
       onPress: () => void copyCoinSummary(),
     },
     {
-      title: "Share coin card",
-      subtitle: "Coin name, condition and estimated value",
-      icon: "image-outline",
+      title: 'Share coin card',
+      subtitle: 'Coin name, condition and estimated value',
+      icon: 'image-outline',
       onPress: () => void shareText(summary, `Coin card: ${analysis.name}`),
     },
     {
-      title: "Share PDF report",
-      subtitle: "View and share a formatted PDF report",
-      icon: "download-outline",
+      title: 'Share PDF report',
+      subtitle: 'View and share a formatted PDF report',
+      icon: 'download-outline',
       onPress: () => openPdfReport(),
     },
   ];
@@ -1027,10 +1037,8 @@ function CoinShareSheet({
                 resizeMode="cover"
               />
             ) : (
-              <View
-                style={[styles.sharePreviewImage, styles.sharePreviewFallback]}
-              >
-                <Ionicons name="disc-outline" size={25} color="#8F928C" />
+              <View style={[styles.sharePreviewImage, styles.sharePreviewFallback]}>
+                <Ionicons name="disc-outline" size={25} color={themeColor("#8F928C", "color")} />
               </View>
             )}
             <View style={styles.sharePreviewTextWrap}>
@@ -1052,7 +1060,7 @@ function CoinShareSheet({
                 onPress={action.onPress}
               >
                 <View style={styles.shareQuickIconCircle}>
-                  <Ionicons name={action.icon} size={21} color="#29241F" />
+                  <Ionicons name={action.icon} size={21} color={themeColor("#29241F", "color")} />
                 </View>
                 <Text style={styles.shareQuickLabel}>{action.label}</Text>
               </TouchableOpacity>
@@ -1069,13 +1077,11 @@ function CoinShareSheet({
               onPress={action.onPress}
             >
               <View style={styles.shareContentIconBox}>
-                <Ionicons name={action.icon} size={21} color="#94602F" />
+                <Ionicons name={action.icon} size={21} color={themeColor("#94602F", "color")} />
               </View>
               <View style={styles.shareContentTextWrap}>
                 <Text style={styles.shareContentTitle}>{action.title}</Text>
-                <Text style={styles.shareContentSubtitle}>
-                  {action.subtitle}
-                </Text>
+                <Text style={styles.shareContentSubtitle}>{action.subtitle}</Text>
               </View>
             </TouchableOpacity>
           ))}
@@ -1085,7 +1091,7 @@ function CoinShareSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: "#F1ECE4",
@@ -1700,4 +1706,4 @@ const styles = StyleSheet.create({
     textAlign: "right",
     flexShrink: 1,
   },
-});
+}));

@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import {
@@ -39,6 +40,7 @@ export default function ProfileMenuSheet({
   onPressAppearance,
   onPressHelp,
 }: ProfileMenuSheetProps) {
+  useAppTheme();
   const insets = useSafeAreaInsets();
 
   const rawName = profile?.fullName?.trim() || "";
@@ -95,7 +97,7 @@ export default function ProfileMenuSheet({
               onPress={onClose}
               hitSlop={10}
             >
-              <Ionicons name="close" size={20} color="#22201C" />
+              <Ionicons name="close" size={20} color={themeColor("#22201C", "color")} />
             </TouchableOpacity>
           </View>
 
@@ -111,13 +113,15 @@ export default function ProfileMenuSheet({
               onPress={onPressProfile}
             >
               <View style={styles.iconCircle}>
-                <Ionicons name="person-outline" size={20} color="#3B2B1E" />
+                <Ionicons name="person-outline" size={20} color={themeColor("#3B2B1E", "color")} />
               </View>
               <View style={styles.menuItemTextWrap}>
                 <Text style={styles.menuItemTitle}>Profile</Text>
-                <Text style={styles.menuItemSubtitle}>View & edit details</Text>
+                <Text style={styles.menuItemSubtitle}>
+                  View & edit details
+                </Text>
               </View>
-              <Ionicons name="chevron-forward" size={17} color="#9C9488" />
+              <Ionicons name="chevron-forward" size={17} color={themeColor("#9C9488", "color")} />
             </TouchableOpacity>
 
             {/* 2. Downloads */}
@@ -127,7 +131,7 @@ export default function ProfileMenuSheet({
               onPress={onPressDownloads}
             >
               <View style={styles.iconCircle}>
-                <Ionicons name="download-outline" size={20} color="#3B2B1E" />
+                <Ionicons name="download-outline" size={20} color={themeColor("#3B2B1E", "color")} />
               </View>
               <View style={styles.menuItemTextWrap}>
                 <Text style={styles.menuItemTitle}>Downloads</Text>
@@ -138,7 +142,7 @@ export default function ProfileMenuSheet({
                   <Text style={styles.countBadgeText}>{downloadsCount}</Text>
                 </View>
               )}
-              <Ionicons name="chevron-forward" size={17} color="#9C9488" />
+              <Ionicons name="chevron-forward" size={17} color={themeColor("#9C9488", "color")} />
             </TouchableOpacity>
 
             {/* 3. Appearance */}
@@ -151,19 +155,17 @@ export default function ProfileMenuSheet({
                 <Ionicons
                   name="color-palette-outline"
                   size={20}
-                  color="#3B2B1E"
+                  color={themeColor("#3B2B1E", "color")}
                 />
               </View>
               <View style={styles.menuItemTextWrap}>
                 <Text style={styles.menuItemTitle}>Appearance</Text>
-                <Text style={styles.menuItemSubtitle}>
-                  Light / Dark / System
-                </Text>
+                <Text style={styles.menuItemSubtitle}>Light / Dark / System</Text>
               </View>
               <Text style={styles.appearanceStatusText}>
                 {appearanceTheme[0].toUpperCase() + appearanceTheme.slice(1)}
               </Text>
-              <Ionicons name="chevron-forward" size={17} color="#9C9488" />
+              <Ionicons name="chevron-forward" size={17} color={themeColor("#9C9488", "color")} />
             </TouchableOpacity>
 
             {/* 4. Help & feedback */}
@@ -176,13 +178,13 @@ export default function ProfileMenuSheet({
                 <Ionicons
                   name="help-circle-outline"
                   size={20}
-                  color="#3B2B1E"
+                  color={themeColor("#3B2B1E", "color")}
                 />
               </View>
               <View style={styles.menuItemTextWrap}>
                 <Text style={styles.menuItemTitle}>Help & feedback</Text>
               </View>
-              <Ionicons name="chevron-forward" size={17} color="#9C9488" />
+              <Ionicons name="chevron-forward" size={17} color={themeColor("#9C9488", "color")} />
             </TouchableOpacity>
           </View>
 
@@ -194,7 +196,7 @@ export default function ProfileMenuSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.45)",
@@ -342,4 +344,4 @@ const styles = StyleSheet.create({
     color: "#A0988E",
     marginTop: 24,
   },
-});
+}));

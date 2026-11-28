@@ -1,6 +1,7 @@
+import { createAdaptiveStyles, useAppTheme } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import { useRouter } from "expo-router";
+import React, { useMemo } from "react";
 import {
   Pressable,
   ScrollView,
@@ -8,17 +9,10 @@ import {
   StyleSheet,
   Text,
   View,
-  useColorScheme,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import {
-  DEFAULT_APPEARANCE_SETTINGS,
-  getAppearanceSettings,
-  getEffectiveAppearanceTheme,
-  saveAppearanceSettings,
-} from "../lib/appearance";
-import type { AppearanceSettings, AppearanceTheme } from "../lib/appearance";
+import type { AppearanceTheme } from "../lib/appearance";
 import { SERIF } from "./components/OnboardingShared";
 
 type Palette = {
@@ -34,32 +28,7 @@ type Palette = {
   note: string;
 };
 
-const PALETTES: Record<"light" | "dark", Palette> = {
-  light: {
-    bg: "#F1ECE4",
-    ink: "#25211D",
-    muted: "#756D63",
-    accent: "#936039",
-    card: "#FBF9F5",
-    border: "#DDD4C8",
-    tile: "#EAE3D9",
-    divider: "#DED5CA",
-    offTrack: "#DCD5CA",
-    note: "#EAE2D6",
-  },
-  dark: {
-    bg: "#101512",
-    ink: "#EEE9E0",
-    muted: "#A4AAA4",
-    accent: "#CD925B",
-    card: "#1A211E",
-    border: "#34413A",
-    tile: "#242C27",
-    divider: "#334039",
-    offTrack: "#3B463F",
-    note: "#202923",
-  },
-};
+
 
 function ThemePreview({
   theme,
@@ -121,13 +90,9 @@ function ThemePreview({
               />
             </>
           ) : (
-            <View
-              style={[styles.previewHero, { backgroundColor: previewCard }]}
-            />
+            <View style={[styles.previewHero, { backgroundColor: previewCard }]} />
           )}
-          <View
-            style={[styles.previewCoin, { backgroundColor: palette.accent }]}
-          />
+          <View style={[styles.previewCoin, { backgroundColor: palette.accent }]} />
         </View>
         <View style={styles.previewBlocksRow}>
           <View style={[styles.previewBlock, { backgroundColor: rowBg }]} />
@@ -147,9 +112,7 @@ function ThemePreview({
         ]}
       >
         {selected ? (
-          <View
-            style={[styles.radioInner, { backgroundColor: palette.accent }]}
-          />
+          <View style={[styles.radioInner, { backgroundColor: palette.accent }]} />
         ) : null}
       </View>
     </Pressable>
@@ -197,41 +160,23 @@ function SettingToggle({
 
 export default function AppearanceScreen() {
   const router = useRouter();
-  const systemScheme = useColorScheme();
-  const [settings, setSettings] = useState<AppearanceSettings>(
-    DEFAULT_APPEARANCE_SETTINGS,
+  const { settings, isDark, palette: appPalette, ready, updateSettings } = useAppTheme();
+  const effectiveTheme = isDark ? "dark" : "light";
+  const palette = useMemo<Palette>(
+    () => ({
+      bg: appPalette.background,
+      ink: appPalette.text,
+      muted: appPalette.muted,
+      accent: appPalette.accent,
+      card: appPalette.surface,
+      border: appPalette.border,
+      tile: appPalette.tile,
+      divider: appPalette.divider,
+      offTrack: appPalette.offTrack,
+      note: appPalette.note,
+    }),
+    [appPalette],
   );
-  const [loaded, setLoaded] = useState(false);
-
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      getAppearanceSettings().then((saved) => {
-        if (active) {
-          setSettings(saved);
-          setLoaded(true);
-        }
-      });
-      return () => {
-        active = false;
-      };
-    }, []),
-  );
-
-  const effectiveTheme = getEffectiveAppearanceTheme(
-    settings,
-    systemScheme ?? null,
-  );
-  const palette = useMemo(() => PALETTES[effectiveTheme], [effectiveTheme]);
-
-  const updateSettings = async (next: AppearanceSettings) => {
-    setSettings(next);
-    try {
-      await saveAppearanceSettings(next);
-    } catch {
-      // Keep the current selection responsive; it will be retried on the next change.
-    }
-  };
 
   const selectTheme = (theme: AppearanceTheme) => {
     void updateSettings({ ...settings, theme });
@@ -259,21 +204,17 @@ export default function AppearanceScreen() {
         >
           <Ionicons name="chevron-back" size={22} color={palette.ink} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: palette.ink }]}>
-          Appearance
-        </Text>
+        <Text style={[styles.headerTitle, { color: palette.ink }]}>Appearance</Text>
         <View style={styles.headerSpacer} />
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        pointerEvents={loaded ? "auto" : "none"}
+        pointerEvents={ready ? "auto" : "none"}
         contentContainerStyle={styles.content}
       >
         <View style={styles.sectionHeading}>
-          <Text style={[styles.sectionTitle, { color: palette.ink }]}>
-            Theme
-          </Text>
+          <Text style={[styles.sectionTitle, { color: palette.ink }]}>Theme</Text>
           <Text style={[styles.sectionSubtitle, { color: palette.muted }]}>
             Choose how CoinScope looks
           </Text>
@@ -292,9 +233,7 @@ export default function AppearanceScreen() {
         </View>
 
         <View style={styles.displayHeading}>
-          <Text style={[styles.sectionTitle, { color: palette.ink }]}>
-            Display
-          </Text>
+          <Text style={[styles.sectionTitle, { color: palette.ink }]}>Display</Text>
         </View>
 
         <View
@@ -315,9 +254,7 @@ export default function AppearanceScreen() {
               })
             }
           />
-          <View
-            style={[styles.rowDivider, { backgroundColor: palette.divider }]}
-          />
+          <View style={[styles.rowDivider, { backgroundColor: palette.divider }]} />
           <SettingToggle
             icon="sparkles-outline"
             label="Reduce motion"
@@ -333,11 +270,7 @@ export default function AppearanceScreen() {
         </View>
 
         <View style={[styles.infoNote, { backgroundColor: palette.note }]}>
-          <Ionicons
-            name="information-circle-outline"
-            size={19}
-            color={palette.accent}
-          />
+          <Ionicons name="information-circle-outline" size={19} color={palette.accent} />
           <Text style={[styles.infoText, { color: palette.muted }]}>
             The camera screen always stays dark for better coin capture.
           </Text>
@@ -347,7 +280,7 @@ export default function AppearanceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safeArea: { flex: 1 },
   header: {
     minHeight: 62,
@@ -418,12 +351,7 @@ const styles = StyleSheet.create({
   previewBlocksRow: { flexDirection: "row", gap: 4, marginTop: 7 },
   previewBlock: { flex: 1, height: 22, borderRadius: 6 },
   previewLine: { height: 9, borderRadius: 4, marginTop: 5 },
-  themeLabel: {
-    fontFamily: SERIF,
-    fontSize: 14,
-    fontWeight: "700",
-    marginTop: 11,
-  },
+  themeLabel: { fontFamily: SERIF, fontSize: 14, fontWeight: "700", marginTop: 11 },
   radioOuter: {
     width: 21,
     height: 21,
@@ -468,4 +396,4 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   infoText: { flex: 1, fontFamily: SERIF, fontSize: 13, lineHeight: 19 },
-});
+}));

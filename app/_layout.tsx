@@ -1,3 +1,4 @@
+import { AppThemeProvider } from "../lib/theme";
 import { Stack, useNavigationContainerRef, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef } from "react";
@@ -41,25 +42,27 @@ export default function RootLayout() {
   }, [navigationRef, router]);
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-      }}
-    >
-      {/* No animation: a fade here would briefly reveal the home screen. */}
-      <Stack.Screen
-        name="splash"
-        options={{ animation: "none", gestureEnabled: false }}
-      />
-      <Stack.Screen
-        name="onboarding-scan"
-        options={{ animation: "fade", gestureEnabled: false }}
-      />
-      <Stack.Screen name="onboarding-collection" />
-      <Stack.Screen
-        name="scan"
-        options={{ animation: "slide_from_bottom", gestureEnabled: false }}
-      />
-    </Stack>
+    <AppThemeProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+        }}
+      >
+        {/* No animation: a fade here would briefly reveal the home screen. */}
+        <Stack.Screen
+          name="splash"
+          options={{ animation: "none", gestureEnabled: false }}
+        />
+        <Stack.Screen
+          name="onboarding-scan"
+          options={{ animation: "fade", gestureEnabled: false }}
+        />
+        <Stack.Screen name="onboarding-collection" />
+        <Stack.Screen
+          name="scan"
+          options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+        />
+      </Stack>
+    </AppThemeProvider>
   );
 }

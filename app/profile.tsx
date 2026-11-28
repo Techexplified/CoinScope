@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -17,13 +18,7 @@ import { getProfile, UserProfile } from "../lib/profile";
 import { getScanHistory } from "../lib/scanHistory";
 import { OB_COLORS, SERIF } from "./components/OnboardingShared";
 
-function ProfileAvatar({
-  profile,
-  size = 104,
-}: {
-  profile: UserProfile | null;
-  size?: number;
-}) {
+function ProfileAvatar({ profile, size = 104 }: { profile: UserProfile | null; size?: number }) {
   const name = profile?.fullName?.trim() || "Collector";
   const initial = name.charAt(0).toUpperCase();
 
@@ -50,15 +45,7 @@ function ProfileAvatar({
   );
 }
 
-function Stat({
-  value,
-  label,
-  bordered,
-}: {
-  value: string | number;
-  label: string;
-  bordered?: boolean;
-}) {
+function Stat({ value, label, bordered }: { value: string | number; label: string; bordered?: boolean }) {
   return (
     <View style={[styles.stat, bordered && styles.statBordered]}>
       <Text style={styles.statValue}>{value}</Text>
@@ -88,6 +75,7 @@ function DetailRow({
 }
 
 export default function ProfileScreen() {
+  const appTheme = useAppTheme();
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [coinCount, setCoinCount] = useState(0);
@@ -130,7 +118,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-      <StatusBar barStyle="dark-content" backgroundColor={OB_COLORS.bg} />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -166,23 +154,11 @@ export default function ProfileScreen() {
         <View style={styles.detailsCard}>
           <DetailRow icon="person-outline" label="Full name" value={name} />
           <View style={styles.rowDivider} />
-          <DetailRow
-            icon="ribbon-outline"
-            label="Collector level"
-            value={level}
-          />
+          <DetailRow icon="ribbon-outline" label="Collector level" value={level} />
           <View style={styles.rowDivider} />
-          <DetailRow
-            icon="call-outline"
-            label="Phone"
-            value={profile?.phone?.trim() || "Not added"}
-          />
+          <DetailRow icon="call-outline" label="Phone" value={profile?.phone?.trim() || "Not added"} />
           <View style={styles.rowDivider} />
-          <DetailRow
-            icon="globe-outline"
-            label="Country"
-            value={profile?.country || "Not added"}
-          />
+          <DetailRow icon="globe-outline" label="Country" value={profile?.country || "Not added"} />
         </View>
 
         <TouchableOpacity
@@ -198,7 +174,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: OB_COLORS.bg,
@@ -368,4 +344,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
-});
+}));

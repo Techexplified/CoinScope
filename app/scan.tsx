@@ -1,3 +1,4 @@
+import { createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
@@ -237,7 +238,7 @@ export default function ScanScreen() {
               ]}
             >
               {front && !isFront ? (
-                <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                <Ionicons name="checkmark" size={16} color={themeColor("#FFFFFF", "color")} />
               ) : (
                 <Text style={styles.stepNumber}>1</Text>
               )}
@@ -259,7 +260,7 @@ export default function ScanScreen() {
               style={[styles.stepCircle, !isFront && styles.stepCircleActive]}
             >
               {back && isFront ? (
-                <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                <Ionicons name="checkmark" size={16} color={themeColor("#FFFFFF", "color")} />
               ) : (
                 <Text style={styles.stepNumber}>2</Text>
               )}
@@ -284,7 +285,7 @@ export default function ScanScreen() {
               />
             ) : (
               <View style={styles.cameraPlaceholder}>
-                <Ionicons name="camera-outline" size={40} color="#3A4442" />
+                <Ionicons name="camera-outline" size={40} color={themeColor("#3A4442", "color")} />
                 {needsPermission && (
                   <>
                     <Text style={styles.placeholderText}>
@@ -452,7 +453,7 @@ export default function ScanScreen() {
 const BRACKET = 34;
 const BRACKET_INSET = 10;
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: C.bg,
@@ -766,4 +767,4 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#FFFFFF",
   },
-});
+}));

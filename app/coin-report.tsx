@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
@@ -160,8 +161,8 @@ function buildReportHtml(
   <div class="brand"><div class="brand-mark">✦</div><div><div class="brand-title">CoinScope coin report</div><div class="brand-subtitle">Generated ${escapeHtml(generatedDate)}</div></div></div>
   <div class="summary">
     <div class="coin-sides">
-      <div class="side">${imageMarkup(frontImage, "Front")}<div class="side-label">Front</div></div>
-      <div class="side">${imageMarkup(backImage, "Back")}<div class="side-label">Back</div></div>
+      <div class="side">${imageMarkup(frontImage, "Front") }<div class="side-label">Front</div></div>
+      <div class="side">${imageMarkup(backImage, "Back") }<div class="side-label">Back</div></div>
     </div>
     <div class="coin-main">
       <div class="coin-name">${escapeHtml(analysis.name)}</div>
@@ -188,14 +189,10 @@ function ReportImage({ uri, label }: { uri?: string | null; label: string }) {
   return (
     <View style={styles.sideColumn}>
       {uri ? (
-        <Image
-          source={{ uri }}
-          style={styles.coinSideImage}
-          resizeMode="cover"
-        />
+        <Image source={{ uri }} style={styles.coinSideImage} resizeMode="cover" />
       ) : (
         <View style={[styles.coinSideImage, styles.coinSidePlaceholder]}>
-          <Ionicons name="disc-outline" size={27} color="#85877F" />
+          <Ionicons name="disc-outline" size={27} color={themeColor("#85877F", "color")} />
         </View>
       )}
       <Text style={styles.sideLabel}>{label}</Text>
@@ -203,19 +200,9 @@ function ReportImage({ uri, label }: { uri?: string | null; label: string }) {
   );
 }
 
-function SpecificationRow({
-  label,
-  value,
-  index,
-}: {
-  label: string;
-  value: string;
-  index: number;
-}) {
+function SpecificationRow({ label, value, index }: { label: string; value: string; index: number }) {
   return (
-    <View
-      style={[styles.specificationRow, index % 2 === 0 && styles.alternateRow]}
-    >
+    <View style={[styles.specificationRow, index % 2 === 0 && styles.alternateRow]}>
       <Text style={styles.specificationLabel}>{label}</Text>
       <Text style={styles.specificationValue}>{value}</Text>
     </View>
@@ -251,13 +238,11 @@ function CoinReportPage({ report }: { report: PendingCoinReport }) {
     <View style={styles.document}>
       <View style={styles.reportBrandHeader}>
         <View style={styles.brandMark}>
-          <Ionicons name="sparkles" size={19} color="#D9A95B" />
+          <Ionicons name="sparkles" size={19} color={themeColor("#D9A95B", "color")} />
         </View>
         <View style={styles.brandTextWrap}>
           <Text style={styles.reportBrandTitle}>CoinScope coin report</Text>
-          <Text style={styles.reportBrandSubtitle}>
-            Generated {generatedDate}
-          </Text>
+          <Text style={styles.reportBrandSubtitle}>Generated {generatedDate}</Text>
         </View>
       </View>
 
@@ -295,9 +280,7 @@ function CoinReportPage({ report }: { report: PendingCoinReport }) {
         <Text style={styles.documentSectionTitle}>Price by condition</Text>
         <View style={styles.priceTable}>
           <View style={[styles.priceRow, styles.priceHeaderRow]}>
-            <Text style={[styles.priceCell, styles.priceConditionCell]}>
-              Condition
-            </Text>
+            <Text style={[styles.priceCell, styles.priceConditionCell]}>Condition</Text>
             <Text style={styles.priceCell}>Low</Text>
             <Text style={styles.priceCell}>Average</Text>
             <Text style={styles.priceCell}>High</Text>
@@ -307,18 +290,10 @@ function CoinReportPage({ report }: { report: PendingCoinReport }) {
               key={row.condition}
               style={[styles.priceRow, index % 2 === 1 && styles.alternateRow]}
             >
-              <Text style={[styles.priceCell, styles.priceConditionCell]}>
-                {row.condition}
-              </Text>
-              <Text style={styles.priceCell}>
-                {formatMoney(analysis.currencySymbol, row.low)}
-              </Text>
-              <Text style={styles.priceCell}>
-                {formatMoney(analysis.currencySymbol, row.average)}
-              </Text>
-              <Text style={styles.priceCell}>
-                {formatMoney(analysis.currencySymbol, row.high)}
-              </Text>
+              <Text style={[styles.priceCell, styles.priceConditionCell]}>{row.condition}</Text>
+              <Text style={styles.priceCell}>{formatMoney(analysis.currencySymbol, row.low)}</Text>
+              <Text style={styles.priceCell}>{formatMoney(analysis.currencySymbol, row.average)}</Text>
+              <Text style={styles.priceCell}>{formatMoney(analysis.currencySymbol, row.high)}</Text>
             </View>
           ))}
         </View>
@@ -330,8 +305,7 @@ function CoinReportPage({ report }: { report: PendingCoinReport }) {
         <Text style={styles.documentParagraph}>{analysis.history}</Text>
 
         <Text style={styles.documentFootnote}>
-          Values are estimates for guidance only. Market prices may vary by
-          condition and demand.
+          Values are estimates for guidance only. Market prices may vary by condition and demand.
         </Text>
       </View>
     </View>
@@ -339,10 +313,9 @@ function CoinReportPage({ report }: { report: PendingCoinReport }) {
 }
 
 export default function CoinReportScreen() {
+  const appTheme = useAppTheme();
   const router = useRouter();
-  const [report] = useState<PendingCoinReport | null>(() =>
-    consumePendingCoinReport(),
-  );
+  const [report] = useState<PendingCoinReport | null>(() => consumePendingCoinReport());
   const [pdfUri, setPdfUri] = useState<string | null>(null);
   const [pdfPageCount, setPdfPageCount] = useState(1);
   const [pdfSizeKb, setPdfSizeKb] = useState<number | null>(null);
@@ -357,25 +330,15 @@ export default function CoinReportScreen() {
     const generatePdf = async () => {
       if (!report) {
         setIsGenerating(false);
-        setGenerationError(
-          "No coin report was selected. Return to Coin Details and try again.",
-        );
+        setGenerationError("No coin report was selected. Return to Coin Details and try again.");
         return;
       }
 
       try {
         setIsGenerating(true);
         const [frontImage, backImage] = await Promise.all([
-          imageAsDataUri(
-            report.frontImageUri,
-            report.frontBase64,
-            report.frontMimeType,
-          ),
-          imageAsDataUri(
-            report.backImageUri,
-            report.backBase64,
-            report.backMimeType,
-          ),
+          imageAsDataUri(report.frontImageUri, report.frontBase64, report.frontMimeType),
+          imageAsDataUri(report.backImageUri, report.backBase64, report.backMimeType),
         ]);
         const html = buildReportHtml(report.analysis, frontImage, backImage);
         const result = await Print.printToFileAsync({
@@ -418,18 +381,13 @@ export default function CoinReportScreen() {
     try {
       const available = await Sharing.isAvailableAsync();
       if (!available) {
-        Alert.alert(
-          "Sharing unavailable",
-          "This device cannot share PDF files right now.",
-        );
+        Alert.alert("Sharing unavailable", "This device cannot share PDF files right now.");
         return;
       }
       await Sharing.shareAsync(pdfUri, {
         mimeType: "application/pdf",
         UTI: "com.adobe.pdf",
-        dialogTitle: report
-          ? `Share ${report.analysis.name} report`
-          : "Share coin report",
+        dialogTitle: report ? `Share ${report.analysis.name} report` : "Share coin report",
       });
     } catch (error) {
       console.warn("Unable to share the coin PDF:", error);
@@ -464,11 +422,10 @@ export default function CoinReportScreen() {
     if (!pdfUri || !report || isDownloading) return;
 
     setIsDownloading(true);
-    const safeCoinName =
-      report.analysis.name
-        .trim()
-        .replace(/[^a-z0-9]+/gi, "-")
-        .replace(/^-|-$/g, "") || "Coin";
+    const safeCoinName = report.analysis.name
+      .trim()
+      .replace(/[^a-z0-9]+/gi, "-")
+      .replace(/^-|-$/g, "") || "Coin";
     const fileBaseName = `CoinScope-${safeCoinName}-${report.analysis.year}-${Date.now()}`;
     const fileName = `${fileBaseName}.pdf`;
 
@@ -502,21 +459,16 @@ export default function CoinReportScreen() {
             Alert.alert("PDF downloaded", `Saved to Downloads as ${fileName}.`);
             return;
           } catch (savedFolderError) {
-            console.warn(
-              "Saved Downloads folder is no longer available:",
-              savedFolderError,
-            );
+            console.warn("Saved Downloads folder is no longer available:", savedFolderError);
             await AsyncStorage.removeItem(DOWNLOAD_DIRECTORY_KEY);
             directoryUri = null;
           }
         }
 
-        const downloadsRootUri =
-          StorageAccessFramework.getUriForDirectoryInRoot("Download");
-        const permission =
-          await StorageAccessFramework.requestDirectoryPermissionsAsync(
-            downloadsRootUri,
-          );
+        const downloadsRootUri = StorageAccessFramework.getUriForDirectoryInRoot("Download");
+        const permission = await StorageAccessFramework.requestDirectoryPermissionsAsync(
+          downloadsRootUri,
+        );
         if (!permission.granted || !permission.directoryUri) {
           return;
         }
@@ -539,10 +491,7 @@ export default function CoinReportScreen() {
         await FileSystem.copyAsync({ from: pdfUri, to: savedUri });
         const available = await Sharing.isAvailableAsync();
         if (!available) {
-          Alert.alert(
-            "PDF saved",
-            "The report was saved inside CoinScope, but sharing is unavailable.",
-          );
+          Alert.alert("PDF saved", "The report was saved inside CoinScope, but sharing is unavailable.");
           return;
         }
         await Sharing.shareAsync(savedUri, {
@@ -569,7 +518,7 @@ export default function CoinReportScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F1ECE4" />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.headerButton}
@@ -577,14 +526,11 @@ export default function CoinReportScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={23} color={INK} />
+          <Ionicons name="chevron-back" size={23} color={themeColor(INK, "color")} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Coin report</Text>
         <TouchableOpacity
-          style={[
-            styles.headerButton,
-            (!pdfUri || isDownloading) && styles.disabledButton,
-          ]}
+          style={[styles.headerButton, (!pdfUri || isDownloading) && styles.disabledButton]}
           onPress={() => void downloadPdf()}
           disabled={!pdfUri || isDownloading}
           accessibilityRole="button"
@@ -592,9 +538,9 @@ export default function CoinReportScreen() {
           accessibilityHint="Saves the report to your phone"
         >
           {isDownloading ? (
-            <ActivityIndicator size="small" color={INK} />
+            <ActivityIndicator size="small" color={themeColor(INK, "color")} />
           ) : (
-            <Ionicons name="download-outline" size={21} color={INK} />
+            <Ionicons name="download-outline" size={21} color={themeColor(INK, "color")} />
           )}
         </TouchableOpacity>
       </View>
@@ -608,7 +554,7 @@ export default function CoinReportScreen() {
           <CoinReportPage report={report} />
         ) : (
           <View style={styles.emptyState}>
-            <Ionicons name="document-text-outline" size={42} color={BRAND} />
+            <Ionicons name="document-text-outline" size={42} color={themeColor(BRAND, "color")} />
             <Text style={styles.emptyStateTitle}>No coin report available</Text>
             <Text style={styles.emptyStateText}>
               Return to Coin Details and select Share PDF report again.
@@ -634,39 +580,31 @@ export default function CoinReportScreen() {
 
       <View style={styles.bottomBar}>
         <TouchableOpacity
-          style={[
-            styles.bottomButton,
-            styles.openButton,
-            !pdfUri && styles.disabledButton,
-          ]}
+          style={[styles.bottomButton, styles.openButton, !pdfUri && styles.disabledButton]}
           onPress={() => void openWith()}
           disabled={!pdfUri || isOpening}
           activeOpacity={0.8}
         >
           {isOpening ? (
-            <ActivityIndicator size="small" color={INK} />
+            <ActivityIndicator size="small" color={themeColor(INK, "color")} />
           ) : (
-            <Ionicons name="document-outline" size={20} color={INK} />
+            <Ionicons name="document-outline" size={20} color={themeColor(INK, "color")} />
           )}
           <Text style={styles.openButtonText}>Open with</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[
-            styles.bottomButton,
-            styles.shareButton,
-            !pdfUri && styles.disabledShareButton,
-          ]}
+          style={[styles.bottomButton, styles.shareButton, !pdfUri && styles.disabledShareButton]}
           onPress={() => void sharePdf()}
           disabled={!pdfUri}
           activeOpacity={0.8}
         >
-          <Ionicons name="share-social-outline" size={20} color="#FFFFFF" />
+          <Ionicons name="share-social-outline" size={20} color={themeColor("#FFFFFF", "color")} />
           <Text style={styles.shareButtonText}>Share</Text>
         </TouchableOpacity>
       </View>
       {isGenerating && (
         <View style={styles.generatingPill}>
-          <ActivityIndicator size="small" color={BRAND} />
+          <ActivityIndicator size="small" color={themeColor(BRAND, "color")} />
           <Text style={styles.generatingText}>Creating PDF</Text>
         </View>
       )}
@@ -674,7 +612,7 @@ export default function CoinReportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: "#F1ECE4",
@@ -1011,4 +949,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#766E64",
   },
+}), {
+  // Keep the report page's own document typography and paper colors unchanged.
+  // The surrounding navigation and preview chrome still follows app theme.
+  preserveColorsFor: [
+    "document", "documentBody", "documentFootnote", "documentParagraph",
+    "documentSectionTitle", "reportBrandHeader", "reportBrandTitle",
+    "reportBrandSubtitle", "brandMark", "brandTextWrap", "coinSideImage",
+    "coinSidePlaceholder", "coinSidesRow", "sideColumn", "sideLabel",
+    "coinSummary", "coinName", "coinMeta", "estimatedLabel", "estimatedValue",
+    "coinCondition", "specificationsTable", "specificationRow", "alternateRow",
+    "specificationLabel", "specificationValue", "priceTable", "priceRow",
+    "priceHeaderRow", "priceCell", "priceConditionCell",
+  ],
 });

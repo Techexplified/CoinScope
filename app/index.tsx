@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
@@ -70,14 +71,14 @@ function formatRecentPriceRange(
 // ---------- Main Screen ----------
 
 export default function Index() {
+  const appTheme = useAppTheme();
   const router = useRouter();
   const [fullHistory, setFullHistory] = useState<ScanRecord[]>([]);
   const [collection, setCollection] = useState<ScanRecord[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [profileMenuVisible, setProfileMenuVisible] = useState(false);
-  const [appearanceTheme, setAppearanceTheme] =
-    useState<AppearanceTheme>("light");
+  const [appearanceTheme, setAppearanceTheme] = useState<AppearanceTheme>("light");
 
   const recentScans = fullHistory.slice(0, 6);
 
@@ -85,12 +86,7 @@ export default function Index() {
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
-      Promise.all([
-        getScanHistory(),
-        getCollection(),
-        getProfile(),
-        getAppearanceSettings(),
-      ])
+      Promise.all([getScanHistory(), getCollection(), getProfile(), getAppearanceSettings()])
         .then(([history, coll, prof, appearance]) => {
           if (isActive) {
             setFullHistory(history);
@@ -195,7 +191,7 @@ export default function Index() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F4EFEB" />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       {/* Main scrollable body */}
       <ScrollView
@@ -231,10 +227,10 @@ export default function Index() {
                 {firstName.charAt(0).toUpperCase()}
               </Text>
             ) : (
-              <Ionicons name="person" size={20} color="#8E5E34" />
+              <Ionicons name="person" size={20} color={themeColor("#8E5E34", "color")} />
             )}
             <View style={styles.avatarBadge}>
-              <Ionicons name="ellipsis-vertical" size={9} color="#FFFFFF" />
+              <Ionicons name="ellipsis-vertical" size={9} color={themeColor("#FFFFFF", "color")} />
             </View>
           </TouchableOpacity>
         </View>
@@ -255,7 +251,7 @@ export default function Index() {
               <Ionicons
                 name="camera"
                 size={17}
-                color="#22201C"
+                color={themeColor("#22201C", "color")}
                 style={styles.startScanIcon}
               />
               <Text style={styles.startScanText}>Start scan</Text>
@@ -269,7 +265,7 @@ export default function Index() {
               <Ionicons
                 name="sync"
                 size={13}
-                color="#6F685E"
+                color={themeColor("#6F685E", "color")}
                 style={styles.heroFooterIcon}
               />
               <Text style={styles.heroFooterText}>
@@ -453,7 +449,7 @@ export default function Index() {
 
 // ---------- Styles ----------
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: "#F4EFEB",
@@ -811,4 +807,4 @@ const styles = StyleSheet.create({
     marginTop: 8,
     alignItems: "center",
   },
-});
+}));

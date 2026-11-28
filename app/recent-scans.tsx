@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -53,6 +54,7 @@ function CoinPlaceholder({ size = 44 }: { size?: number }) {
 }
 
 export default function RecentScansScreen() {
+  const appTheme = useAppTheme();
   const router = useRouter();
   const [history, setHistory] = useState<ScanRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -146,7 +148,7 @@ export default function RecentScansScreen() {
             handleDeleteItem(item);
           }}
         >
-          <Ionicons name="ellipsis-vertical" size={12} color="#8A8A8A" />
+          <Ionicons name="ellipsis-vertical" size={12} color={themeColor("#8A8A8A", "color")} />
         </TouchableOpacity>
       </View>
 
@@ -178,12 +180,12 @@ export default function RecentScansScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       {/* Header Bar */}
       <View style={styles.headerBar}>
         <TouchableOpacity hitSlop={10} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#1B2A4A" />
+          <Ionicons name="arrow-back" size={22} color={themeColor("#1B2A4A", "color")} />
         </TouchableOpacity>
 
         <View style={styles.logoWrap}>
@@ -193,7 +195,7 @@ export default function RecentScansScreen() {
 
         {history.length > 0 ? (
           <TouchableOpacity hitSlop={10} onPress={handleClearAll}>
-            <Ionicons name="trash-outline" size={20} color="#D6455D" />
+            <Ionicons name="trash-outline" size={20} color={themeColor("#D6455D", "color")} />
           </TouchableOpacity>
         ) : (
           <View style={{ width: 20 }} />
@@ -216,7 +218,7 @@ export default function RecentScansScreen() {
       ) : history.length === 0 ? (
         <View style={styles.emptyContainer}>
           <View style={styles.emptyIconCircle}>
-            <Ionicons name="scan-outline" size={32} color="#C9963B" />
+            <Ionicons name="scan-outline" size={32} color={themeColor("#C9963B", "color")} />
           </View>
           <Text style={styles.emptyTitle}>No Scans Yet</Text>
           <Text style={styles.emptyText}>
@@ -238,7 +240,7 @@ export default function RecentScansScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: "#FCFCFD",
@@ -436,4 +438,4 @@ const styles = StyleSheet.create({
     marginTop: 4,
     textAlign: "center",
   },
-});
+}));

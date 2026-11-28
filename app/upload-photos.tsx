@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor, getAppPalette } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -26,15 +27,15 @@ import { SERIF } from "./components/OnboardingShared";
 // ---------- Theme ----------
 
 const C = {
-  bg: "#F1ECE4",
-  ink: "#22201C",
-  muted: "#7D756B",
-  copper: "#91603A",
-  card: "#FAF7F2",
-  cardBorder: "#E6DFD3",
-  emptyCard: "#E8E2D9",
-  tile: "#3A3632",
-  green: "#4E8A6B",
+  get bg() { const p = getAppPalette(); return p.mode === "dark" ? p.background : "#F1ECE4"; },
+  get ink() { const p = getAppPalette(); return p.mode === "dark" ? p.text : "#22201C"; },
+  get muted() { const p = getAppPalette(); return p.mode === "dark" ? p.muted : "#7D756B"; },
+  get copper() { const p = getAppPalette(); return p.mode === "dark" ? p.accent : "#91603A"; },
+  get card() { const p = getAppPalette(); return p.mode === "dark" ? p.surface : "#FAF7F2"; },
+  get cardBorder() { const p = getAppPalette(); return p.mode === "dark" ? p.border : "#E6DFD3"; },
+  get emptyCard() { const p = getAppPalette(); return p.mode === "dark" ? p.tile : "#E8E2D9"; },
+  get tile() { const p = getAppPalette(); return p.mode === "dark" ? p.tile : "#3A3632"; },
+  get green() { const p = getAppPalette(); return p.mode === "dark" ? p.success : "#4E8A6B"; },
 };
 
 const GRID_GAP = 8;
@@ -69,6 +70,7 @@ async function toShot(photo: Photo): Promise<Shot> {
 // ---------- Screen ----------
 
 export default function UploadPhotosScreen() {
+  const appTheme = useAppTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
 
@@ -224,7 +226,7 @@ export default function UploadPhotosScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       {/* Header */}
       <View style={styles.header}>
@@ -264,7 +266,7 @@ export default function UploadPhotosScreen() {
               <View style={styles.slotLabelRow}>
                 <Text style={styles.slotLabel}>Front</Text>
                 <View style={styles.slotCheck}>
-                  <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                  <Ionicons name="checkmark" size={14} color={themeColor("#FFFFFF", "color")} />
                 </View>
               </View>
             </>
@@ -295,7 +297,7 @@ export default function UploadPhotosScreen() {
               <View style={styles.slotLabelRow}>
                 <Text style={styles.slotLabel}>Back</Text>
                 <View style={styles.slotCheck}>
-                  <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                  <Ionicons name="checkmark" size={14} color={themeColor("#FFFFFF", "color")} />
                 </View>
               </View>
               <TouchableOpacity
@@ -368,10 +370,10 @@ export default function UploadPhotosScreen() {
           disabled={!front || submitting}
         >
           {submitting ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={themeColor("#FFFFFF", "color")} />
           ) : (
             <>
-              <Ionicons name="sparkles" size={16} color="#FFFFFF" />
+              <Ionicons name="sparkles" size={16} color={themeColor("#FFFFFF", "color")} />
               <Text style={styles.ctaText}>Identify coin</Text>
             </>
           )}
@@ -385,7 +387,7 @@ export default function UploadPhotosScreen() {
 
 // ---------- Styles ----------
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: C.bg,
@@ -647,4 +649,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 12,
   },
-});
+}));

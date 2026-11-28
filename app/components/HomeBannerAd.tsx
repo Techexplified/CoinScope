@@ -1,3 +1,4 @@
+import { createAdaptiveStyles } from "../../lib/theme";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -45,10 +46,10 @@ export default function HomeBannerAd() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   container: {
     alignItems: "center",
     marginTop: 18,
     marginBottom: 8,
   },
-});
+}));

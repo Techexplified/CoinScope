@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor, getAppPalette } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
@@ -23,19 +24,19 @@ import { setPendingCoinReport } from "../lib/pendingCoinReport";
 import BottomTabBar from "./components/BottomTabBar";
 
 const C = {
-  background: "#F2EDE5",
-  surface: "#FBF9F5",
-  surfaceMuted: "#E9E4DA",
-  border: "#DDD4C7",
-  borderSoft: "#E8E1D7",
-  text: "#29251F",
-  secondary: "#776F65",
-  muted: "#A39B90",
-  copper: "#986138",
-  copperLight: "#F1E4D5",
-  white: "#FFFFFF",
-  overlay: "rgba(23, 20, 17, 0.42)",
-  danger: "#BE4E3A",
+  get background() { const p = getAppPalette(); return p.mode === "dark" ? p.background : "#F2EDE5"; },
+  get surface() { const p = getAppPalette(); return p.mode === "dark" ? p.surface : "#FBF9F5"; },
+  get surfaceMuted() { const p = getAppPalette(); return p.mode === "dark" ? p.tile : "#E9E4DA"; },
+  get border() { const p = getAppPalette(); return p.mode === "dark" ? p.border : "#DDD4C7"; },
+  get borderSoft() { const p = getAppPalette(); return p.mode === "dark" ? p.divider : "#E8E1D7"; },
+  get text() { const p = getAppPalette(); return p.mode === "dark" ? p.text : "#29251F"; },
+  get secondary() { const p = getAppPalette(); return p.mode === "dark" ? p.muted : "#776F65"; },
+  get muted() { const p = getAppPalette(); return p.mode === "dark" ? p.muted : "#A39B90"; },
+  get copper() { const p = getAppPalette(); return p.mode === "dark" ? p.accent : "#986138"; },
+  get copperLight() { const p = getAppPalette(); return p.mode === "dark" ? p.warningSurface : "#F1E4D5"; },
+  get white() { const p = getAppPalette(); return p.mode === "dark" ? p.white : "#FFFFFF"; },
+  get overlay() { return getAppPalette().mode === "dark" ? "rgba(0, 0, 0, 0.68)" : "rgba(23, 20, 17, 0.42)"; },
+  get danger() { const p = getAppPalette(); return p.mode === "dark" ? p.danger : "#BE4E3A"; },
 };
 
 type SortMode = "newest" | "value-high" | "name" | "oldest-year";
@@ -58,18 +59,13 @@ function compactAmount(amount?: number) {
   return Math.round(value).toLocaleString("en-IN");
 }
 
-function formatPriceRange(
-  symbol: string | undefined,
-  low?: number,
-  high?: number,
-) {
+function formatPriceRange(symbol: string | undefined, low?: number, high?: number) {
   const currency = symbol || "₹";
   return `${currency}${compactAmount(low)} – ${compactAmount(high)}`;
 }
 
 function getRecordTimestamp(record: ScanRecord) {
-  const createdAt = (record as ScanRecord & { createdAt?: number | string })
-    .createdAt;
+  const createdAt = (record as ScanRecord & { createdAt?: number | string }).createdAt;
   if (typeof createdAt === "number") return createdAt;
   if (typeof createdAt === "string") {
     const parsed = new Date(createdAt).getTime();
@@ -85,12 +81,11 @@ function getAverageValue(record: ScanRecord) {
 }
 
 function normalize(value: unknown) {
-  return String(value ?? "")
-    .trim()
-    .toLocaleLowerCase();
+  return String(value ?? "").trim().toLocaleLowerCase();
 }
 
 export default function CollectionScreen() {
+  const appTheme = useAppTheme();
   const router = useRouter();
   const [collection, setCollection] = useState<ScanRecord[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
@@ -148,45 +143,36 @@ export default function CollectionScreen() {
     setShowRemoveConfirmation(false);
   }, [isRemovingCoin]);
 
-  const openCoinDetails = useCallback(
-    (record: ScanRecord) => {
-      setSelectedCoin(null);
-      setShowRemoveConfirmation(false);
-      router.push({
-        pathname: "/scan-result",
-        params: { recordId: record.id },
-      });
-    },
-    [router],
-  );
+  const openCoinDetails = useCallback((record: ScanRecord) => {
+    setSelectedCoin(null);
+    setShowRemoveConfirmation(false);
+    router.push({ pathname: "/scan-result", params: { recordId: record.id } });
+  }, [router]);
 
-  const openCoinPdfReport = useCallback(
-    (record: ScanRecord) => {
-      // ScanRecord stores the front image as imageUri. The optional back-image
-      // properties are included for records created by versions that store both sides.
-      const reportImages = record as ScanRecord & {
-        backImageUri?: string | null;
-        frontBase64?: string | null;
-        backBase64?: string | null;
-        frontMimeType?: string | null;
-        backMimeType?: string | null;
-      };
+  const openCoinPdfReport = useCallback((record: ScanRecord) => {
+    // ScanRecord stores the front image as imageUri. The optional back-image
+    // properties are included for records created by versions that store both sides.
+    const reportImages = record as ScanRecord & {
+      backImageUri?: string | null;
+      frontBase64?: string | null;
+      backBase64?: string | null;
+      frontMimeType?: string | null;
+      backMimeType?: string | null;
+    };
 
-      setPendingCoinReport({
-        analysis: record.analysis,
-        frontImageUri: record.imageUri,
-        backImageUri: reportImages.backImageUri ?? null,
-        frontBase64: reportImages.frontBase64 ?? null,
-        backBase64: reportImages.backBase64 ?? null,
-        frontMimeType: reportImages.frontMimeType ?? null,
-        backMimeType: reportImages.backMimeType ?? null,
-      });
-      setSelectedCoin(null);
-      setShowRemoveConfirmation(false);
-      router.push("/coin-report");
-    },
-    [router],
-  );
+    setPendingCoinReport({
+      analysis: record.analysis,
+      frontImageUri: record.imageUri,
+      backImageUri: reportImages.backImageUri ?? null,
+      frontBase64: reportImages.frontBase64 ?? null,
+      backBase64: reportImages.backBase64 ?? null,
+      frontMimeType: reportImages.frontMimeType ?? null,
+      backMimeType: reportImages.backMimeType ?? null,
+    });
+    setSelectedCoin(null);
+    setShowRemoveConfirmation(false);
+    router.push("/coin-report");
+  }, [router]);
 
   const shareCoin = useCallback(async (record: ScanRecord) => {
     const analysis = record.analysis;
@@ -220,12 +206,8 @@ export default function CollectionScreen() {
     setIsRemovingCoin(true);
     try {
       await removeFromCollection(recordToRemove.id);
-      setCollection((current) =>
-        current.filter((coin) => coin.id !== recordToRemove.id),
-      );
-      setFavoriteIds((current) =>
-        current.filter((id) => id !== recordToRemove.id),
-      );
+      setCollection((current) => current.filter((coin) => coin.id !== recordToRemove.id));
+      setFavoriteIds((current) => current.filter((id) => id !== recordToRemove.id));
       setSelectedCoin(null);
       setShowRemoveConfirmation(false);
     } catch (error) {
@@ -247,13 +229,8 @@ export default function CollectionScreen() {
   }, [collection]);
 
   const stats = useMemo(() => {
-    const totalValue = collection.reduce(
-      (sum, record) => sum + getAverageValue(record),
-      0,
-    );
-    const favoritesCount = collection.filter((record) =>
-      favoriteIds.includes(record.id),
-    ).length;
+    const totalValue = collection.reduce((sum, record) => sum + getAverageValue(record), 0);
+    const favoritesCount = collection.filter((record) => favoriteIds.includes(record.id)).length;
     return {
       totalCoins: collection.length,
       totalValue,
@@ -265,11 +242,7 @@ export default function CollectionScreen() {
   const duplicateCounts = useMemo(() => {
     const counts = new Map<string, number>();
     collection.forEach((record) => {
-      const key = [
-        record.analysis?.name,
-        record.analysis?.country,
-        record.analysis?.year,
-      ]
+      const key = [record.analysis?.name, record.analysis?.country, record.analysis?.year]
         .map(normalize)
         .join("|");
       counts.set(key, (counts.get(key) || 0) + 1);
@@ -280,10 +253,8 @@ export default function CollectionScreen() {
   const filteredCollection = useMemo(() => {
     const query = normalize(searchText);
     let records = collection.filter((record) => {
-      if (activeTab === "favorites" && !favoriteIds.includes(record.id))
-        return false;
-      if (selectedCountry && record.analysis?.country !== selectedCountry)
-        return false;
+      if (activeTab === "favorites" && !favoriteIds.includes(record.id)) return false;
+      if (selectedCountry && record.analysis?.country !== selectedCountry) return false;
       if (!query) return true;
 
       const analysis = record.analysis;
@@ -306,19 +277,14 @@ export default function CollectionScreen() {
     switch (sortMode) {
       case "oldest-year": {
         const getYear = (record: ScanRecord) => {
-          const parsed = Number.parseInt(
-            String(record.analysis?.year ?? ""),
-            10,
-          );
+          const parsed = Number.parseInt(String(record.analysis?.year ?? ""), 10);
           return Number.isFinite(parsed) ? parsed : Number.POSITIVE_INFINITY;
         };
         records.sort((a, b) => getYear(a) - getYear(b));
         break;
       }
       case "name":
-        records.sort((a, b) =>
-          (a.analysis?.name || "").localeCompare(b.analysis?.name || ""),
-        );
+        records.sort((a, b) => (a.analysis?.name || "").localeCompare(b.analysis?.name || ""));
         break;
       case "value-high":
         records.sort((a, b) => getAverageValue(b) - getAverageValue(a));
@@ -329,22 +295,11 @@ export default function CollectionScreen() {
         break;
     }
     return records;
-  }, [
-    collection,
-    activeTab,
-    favoriteIds,
-    selectedCountry,
-    searchText,
-    sortMode,
-  ]);
+  }, [collection, activeTab, favoriteIds, selectedCountry, searchText, sortMode]);
 
   const renderCoinItem = ({ item }: { item: ScanRecord }) => {
     const favorited = favoriteIds.includes(item.id);
-    const duplicateKey = [
-      item.analysis?.name,
-      item.analysis?.country,
-      item.analysis?.year,
-    ]
+    const duplicateKey = [item.analysis?.name, item.analysis?.country, item.analysis?.year]
       .map(normalize)
       .join("|");
     const duplicateCount = duplicateCounts.get(duplicateKey) || 1;
@@ -354,22 +309,15 @@ export default function CollectionScreen() {
         style={styles.coinCard}
         activeOpacity={0.88}
         onPress={() =>
-          router.push({
-            pathname: "/scan-result",
-            params: { recordId: item.id },
-          })
+          router.push({ pathname: "/scan-result", params: { recordId: item.id } })
         }
       >
         <View style={styles.coinImageFrame}>
           {item.imageUri ? (
-            <Image
-              source={{ uri: item.imageUri }}
-              style={styles.coinImage}
-              resizeMode="contain"
-            />
+            <Image source={{ uri: item.imageUri }} style={styles.coinImage} resizeMode="contain" />
           ) : (
             <View style={styles.coinImagePlaceholder}>
-              <Ionicons name="disc-outline" size={46} color="#B6ADA0" />
+              <Ionicons name="disc-outline" size={46} color={themeColor("#B6ADA0", "color")} />
             </View>
           )}
 
@@ -385,7 +333,7 @@ export default function CollectionScreen() {
             <Ionicons
               name={favorited ? "heart" : "heart-outline"}
               size={17}
-              color={favorited ? C.copper : "#766E63"}
+              color={favorited ? C.copper : themeColor("#766E63", "color")}
             />
           </TouchableOpacity>
 
@@ -424,11 +372,7 @@ export default function CollectionScreen() {
               accessibilityRole="button"
               accessibilityLabel={`More actions for ${item.analysis?.name || "coin"}`}
             >
-              <Ionicons
-                name="ellipsis-vertical"
-                size={17}
-                color={C.secondary}
-              />
+              <Ionicons name="ellipsis-vertical" size={17} color={C.secondary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -438,7 +382,7 @@ export default function CollectionScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar barStyle="dark-content" backgroundColor={C.background} />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       <View style={styles.screen}>
         <FlatList
@@ -447,9 +391,7 @@ export default function CollectionScreen() {
           numColumns={2}
           renderItem={renderCoinItem}
           contentContainerStyle={styles.listContent}
-          columnWrapperStyle={
-            filteredCollection.length > 0 ? styles.columnWrapper : undefined
-          }
+          columnWrapperStyle={filteredCollection.length > 0 ? styles.columnWrapper : undefined}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
@@ -457,11 +399,7 @@ export default function CollectionScreen() {
               <View style={styles.headingRow}>
                 {searchVisible ? (
                   <View style={styles.searchInputWrap}>
-                    <Ionicons
-                      name="search-outline"
-                      size={19}
-                      color={C.secondary}
-                    />
+                    <Ionicons name="search-outline" size={19} color={C.secondary} />
                     <TextInput
                       autoFocus
                       value={searchText}
@@ -517,12 +455,8 @@ export default function CollectionScreen() {
                 </View>
                 <View style={styles.statDivider} />
                 <View style={styles.statItem}>
-                  <Text
-                    style={[styles.statValue, styles.valueStat]}
-                    numberOfLines={1}
-                  >
-                    {stats.currencySymbol}
-                    {compactAmount(stats.totalValue)}
+                  <Text style={[styles.statValue, styles.valueStat]} numberOfLines={1}>
+                    {stats.currencySymbol}{compactAmount(stats.totalValue)}
                   </Text>
                   <Text style={styles.statLabel}>Est. value</Text>
                 </View>
@@ -535,28 +469,17 @@ export default function CollectionScreen() {
 
               <View style={styles.filtersRow}>
                 <TouchableOpacity
-                  style={[
-                    styles.filterPill,
-                    activeTab === "all" && styles.filterPillActive,
-                  ]}
+                  style={[styles.filterPill, activeTab === "all" && styles.filterPillActive]}
                   activeOpacity={0.8}
                   onPress={() => setActiveTab("all")}
                 >
-                  <Text
-                    style={[
-                      styles.filterText,
-                      activeTab === "all" && styles.filterTextActive,
-                    ]}
-                  >
+                  <Text style={[styles.filterText, activeTab === "all" && styles.filterTextActive]}>
                     All {collection.length}
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[
-                    styles.filterPill,
-                    activeTab === "favorites" && styles.filterPillActive,
-                  ]}
+                  style={[styles.filterPill, activeTab === "favorites" && styles.filterPillActive]}
                   activeOpacity={0.8}
                   onPress={() => setActiveTab("favorites")}
                 >
@@ -565,29 +488,20 @@ export default function CollectionScreen() {
                     size={14}
                     color={activeTab === "favorites" ? C.white : C.text}
                   />
-                  <Text
-                    style={[
-                      styles.filterText,
-                      activeTab === "favorites" && styles.filterTextActive,
-                    ]}
-                  >
+                  <Text style={[styles.filterText, activeTab === "favorites" && styles.filterTextActive]}>
                     Favorites
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[
-                    styles.filterPill,
-                    selectedCountry !== null && styles.countryPillSelected,
-                  ]}
+                  style={[styles.filterPill, selectedCountry !== null && styles.countryPillSelected]}
                   activeOpacity={0.8}
                   onPress={() => setCountryModalVisible(true)}
                 >
                   <Text
                     style={[
                       styles.filterText,
-                      selectedCountry !== null &&
-                        styles.countryPillTextSelected,
+                      selectedCountry !== null && styles.countryPillTextSelected,
                     ]}
                     numberOfLines={1}
                   >
@@ -613,9 +527,7 @@ export default function CollectionScreen() {
 
               {searchText.trim().length > 0 ? (
                 <Text style={styles.resultCount}>
-                  {filteredCollection.length}{" "}
-                  {filteredCollection.length === 1 ? "result" : "results"} for “
-                  {searchText.trim()}”
+                  {filteredCollection.length} {filteredCollection.length === 1 ? "result" : "results"} for “{searchText.trim()}”
                 </Text>
               ) : null}
             </View>
@@ -624,13 +536,7 @@ export default function CollectionScreen() {
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconWrap}>
                 <Ionicons
-                  name={
-                    searchText.trim()
-                      ? "search-outline"
-                      : activeTab === "favorites"
-                        ? "heart-outline"
-                        : "albums-outline"
-                  }
+                  name={searchText.trim() ? "search-outline" : activeTab === "favorites" ? "heart-outline" : "albums-outline"}
                   size={30}
                   color={C.copper}
                 />
@@ -651,7 +557,7 @@ export default function CollectionScreen() {
                     ? "Tap the heart on a coin to add it to your favorites."
                     : "Scan and save coins to build your personal collection."}
               </Text>
-              {selectedCountry || searchText.trim() ? (
+              {(selectedCountry || searchText.trim()) ? (
                 <TouchableOpacity
                   style={styles.clearFiltersButton}
                   onPress={() => {
@@ -667,10 +573,7 @@ export default function CollectionScreen() {
           ListFooterComponent={<View style={{ height: 18 }} />}
         />
 
-        <BottomTabBar
-          active="collection"
-          onScanPress={() => router.push("/scan")}
-        />
+        <BottomTabBar active="collection" onScanPress={() => router.push("/scan")} />
       </View>
 
       <Modal
@@ -679,10 +582,7 @@ export default function CollectionScreen() {
         animationType="fade"
         onRequestClose={() => setCountryModalVisible(false)}
       >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => setCountryModalVisible(false)}
-        >
+        <Pressable style={styles.modalOverlay} onPress={() => setCountryModalVisible(false)}>
           <Pressable style={styles.modalSheet} onPress={() => undefined}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>Filter by country</Text>
@@ -694,9 +594,7 @@ export default function CollectionScreen() {
               }}
             >
               <Text style={styles.modalOptionText}>All countries</Text>
-              {selectedCountry === null ? (
-                <Ionicons name="checkmark" size={19} color={C.copper} />
-              ) : null}
+              {selectedCountry === null ? <Ionicons name="checkmark" size={19} color={C.copper} /> : null}
             </TouchableOpacity>
             {countries.map((country) => (
               <TouchableOpacity
@@ -708,15 +606,11 @@ export default function CollectionScreen() {
                 }}
               >
                 <Text style={styles.modalOptionText}>{country}</Text>
-                {selectedCountry === country ? (
-                  <Ionicons name="checkmark" size={19} color={C.copper} />
-                ) : null}
+                {selectedCountry === country ? <Ionicons name="checkmark" size={19} color={C.copper} /> : null}
               </TouchableOpacity>
             ))}
             {countries.length === 0 ? (
-              <Text style={styles.modalHint}>
-                Countries will appear here as you add coins.
-              </Text>
+              <Text style={styles.modalHint}>Countries will appear here as you add coins.</Text>
             ) : null}
           </Pressable>
         </Pressable>
@@ -728,14 +622,8 @@ export default function CollectionScreen() {
         animationType="slide"
         onRequestClose={() => setSortModalVisible(false)}
       >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => setSortModalVisible(false)}
-        >
-          <Pressable
-            style={[styles.modalSheet, styles.sortModalSheet]}
-            onPress={() => undefined}
-          >
+        <Pressable style={styles.modalOverlay} onPress={() => setSortModalVisible(false)}>
+          <Pressable style={[styles.modalSheet, styles.sortModalSheet]} onPress={() => undefined}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>Sort by</Text>
             {SORT_OPTIONS.map((option) => {
@@ -743,10 +631,7 @@ export default function CollectionScreen() {
               return (
                 <TouchableOpacity
                   key={option.id}
-                  style={[
-                    styles.sortOption,
-                    isSelected && styles.sortOptionSelected,
-                  ]}
+                  style={[styles.sortOption, isSelected && styles.sortOptionSelected]}
                   activeOpacity={0.8}
                   onPress={() => {
                     setSortMode(option.id);
@@ -774,14 +659,8 @@ export default function CollectionScreen() {
         onRequestClose={closeCoinActionSheet}
       >
         {showRemoveConfirmation && selectedCoin ? (
-          <Pressable
-            style={styles.confirmationOverlay}
-            onPress={closeCoinActionSheet}
-          >
-            <Pressable
-              style={styles.confirmationCard}
-              onPress={() => undefined}
-            >
+          <Pressable style={styles.confirmationOverlay} onPress={closeCoinActionSheet}>
+            <Pressable style={styles.confirmationCard} onPress={() => undefined}>
               {selectedCoin.imageUri ? (
                 <Image
                   source={{ uri: selectedCoin.imageUri }}
@@ -789,12 +668,7 @@ export default function CollectionScreen() {
                   resizeMode="cover"
                 />
               ) : (
-                <View
-                  style={[
-                    styles.confirmationCoinImage,
-                    styles.confirmationCoinPlaceholder,
-                  ]}
-                >
+                <View style={[styles.confirmationCoinImage, styles.confirmationCoinPlaceholder]}>
                   <Ionicons name="disc-outline" size={30} color={C.muted} />
                 </View>
               )}
@@ -802,8 +676,8 @@ export default function CollectionScreen() {
                 Remove {selectedCoin.analysis?.name || "coin"}?
               </Text>
               <Text style={styles.confirmationDescription}>
-                This deletes the coin and its front &amp; back photos from your
-                collection. This can’t be undone.
+                This deletes the coin and its front &amp; back photos from your collection.
+This can’t be undone.
               </Text>
               <View style={styles.confirmationButtons}>
                 <TouchableOpacity
@@ -815,10 +689,7 @@ export default function CollectionScreen() {
                   <Text style={styles.cancelRemoveText}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[
-                    styles.confirmRemoveButton,
-                    isRemovingCoin && styles.disabledRemoveButton,
-                  ]}
+                  style={[styles.confirmRemoveButton, isRemovingCoin && styles.disabledRemoveButton]}
                   activeOpacity={0.8}
                   disabled={isRemovingCoin}
                   onPress={() => void confirmRemoveCoin()}
@@ -827,11 +698,7 @@ export default function CollectionScreen() {
                     <Text style={styles.confirmRemoveText}>Removing…</Text>
                   ) : (
                     <>
-                      <Ionicons
-                        name="trash-outline"
-                        size={17}
-                        color={C.white}
-                      />
+                      <Ionicons name="trash-outline" size={17} color={C.white} />
                       <Text style={styles.confirmRemoveText}>Remove</Text>
                     </>
                   )}
@@ -851,12 +718,7 @@ export default function CollectionScreen() {
                     resizeMode="cover"
                   />
                 ) : (
-                  <View
-                    style={[
-                      styles.coinActionThumbnail,
-                      styles.confirmationCoinPlaceholder,
-                    ]}
-                  >
+                  <View style={[styles.coinActionThumbnail, styles.confirmationCoinPlaceholder]}>
                     <Ionicons name="disc-outline" size={25} color={C.muted} />
                   </View>
                 )}
@@ -866,9 +728,7 @@ export default function CollectionScreen() {
                   </Text>
                   <Text style={styles.coinActionSubtitle} numberOfLines={1}>
                     {selectedCoin.analysis?.country || "Unknown country"}
-                    {selectedCoin.analysis?.year
-                      ? ` · ${selectedCoin.analysis.year}`
-                      : ""}
+                    {selectedCoin.analysis?.year ? ` · ${selectedCoin.analysis.year}` : ""}
                     {" · in your collection"}
                   </Text>
                 </View>
@@ -899,19 +759,13 @@ export default function CollectionScreen() {
               >
                 <View style={styles.coinActionIconTile}>
                   <Ionicons
-                    name={
-                      favoriteIds.includes(selectedCoin.id)
-                        ? "heart-outline"
-                        : "heart"
-                    }
+                    name={favoriteIds.includes(selectedCoin.id) ? "heart-outline" : "heart"}
                     size={21}
                     color={C.copper}
                   />
                 </View>
                 <Text style={styles.coinActionLabel}>
-                  {favoriteIds.includes(selectedCoin.id)
-                    ? "Remove from favorites"
-                    : "Add to favorites"}
+                  {favoriteIds.includes(selectedCoin.id) ? "Remove from favorites" : "Add to favorites"}
                 </Text>
               </TouchableOpacity>
 
@@ -921,15 +775,9 @@ export default function CollectionScreen() {
                 onPress={() => openCoinPdfReport(selectedCoin)}
               >
                 <View style={styles.coinActionIconTile}>
-                  <Ionicons
-                    name="download-outline"
-                    size={21}
-                    color={C.copper}
-                  />
+                  <Ionicons name="download-outline" size={21} color={C.copper} />
                 </View>
-                <Text style={styles.coinActionLabel}>
-                  Download report (PDF)
-                </Text>
+                <Text style={styles.coinActionLabel}>Download report (PDF)</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -938,11 +786,7 @@ export default function CollectionScreen() {
                 onPress={() => void shareCoin(selectedCoin)}
               >
                 <View style={styles.coinActionIconTile}>
-                  <Ionicons
-                    name="share-social-outline"
-                    size={21}
-                    color={C.copper}
-                  />
+                  <Ionicons name="share-social-outline" size={21} color={C.copper} />
                 </View>
                 <Text style={styles.coinActionLabel}>Share coin</Text>
               </TouchableOpacity>
@@ -955,9 +799,7 @@ export default function CollectionScreen() {
                 <View style={styles.coinActionIconTile}>
                   <Ionicons name="trash-outline" size={21} color={C.danger} />
                 </View>
-                <Text style={styles.coinActionRemoveLabel}>
-                  Remove from collection
-                </Text>
+                <Text style={styles.coinActionRemoveLabel}>Remove from collection</Text>
               </TouchableOpacity>
             </Pressable>
           </Pressable>
@@ -967,7 +809,7 @@ export default function CollectionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: C.background,
@@ -1505,4 +1347,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
   },
-});
+
+}));

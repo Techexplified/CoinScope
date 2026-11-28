@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../../lib/theme";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -57,6 +58,7 @@ function getCollectorTip(analysis: CoinAnalysis): CollectorTip {
 }
 
 export default function CollectorInsightReward({ analysis }: Props) {
+  useAppTheme();
   return <CollectorInsightRewardContent analysis={analysis} />;
 }
 
@@ -189,7 +191,7 @@ function CollectorInsightRewardContent({ analysis }: Props) {
     <View style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.iconWrap}>
-          <Ionicons name="sparkles" size={19} color="#B17A20" />
+          <Ionicons name="sparkles" size={19} color={themeColor("#B17A20", "color")} />
         </View>
         <View style={styles.headerTextWrap}>
           <Text style={styles.title}>Collector&apos;s Insight</Text>
@@ -197,7 +199,7 @@ function CollectorInsightRewardContent({ analysis }: Props) {
         </View>
         {isUnlocked && (
           <View style={styles.unlockedBadge}>
-            <Ionicons name="checkmark-circle" size={13} color="#1E8A4C" />
+            <Ionicons name="checkmark-circle" size={13} color={themeColor("#1E8A4C", "color")} />
             <Text style={styles.unlockedBadgeText}>Unlocked</Text>
           </View>
         )}
@@ -229,9 +231,9 @@ function CollectorInsightRewardContent({ analysis }: Props) {
             activeOpacity={0.85}
           >
             {isLoading ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={themeColor("#FFFFFF", "color")} />
             ) : (
-              <Ionicons name="play-circle-outline" size={19} color="#FFFFFF" />
+              <Ionicons name="play-circle-outline" size={19} color={themeColor("#FFFFFF", "color")} />
             )}
             <Text style={styles.buttonText}>
               {isLoading
@@ -251,7 +253,7 @@ function CollectorInsightRewardContent({ analysis }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   card: {
     backgroundColor: "#FAF7F2",
     borderColor: "#E6DFD3",
@@ -362,4 +364,4 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     marginTop: 10,
   },
-});
+}));

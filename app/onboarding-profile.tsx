@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
@@ -90,6 +91,7 @@ function SheetOption({
 // ---------- Screen ----------
 
 export default function OnboardingProfileScreen() {
+  const appTheme = useAppTheme();
   const router = useRouter();
 
   const [fullName, setFullName] = useState("");
@@ -222,7 +224,7 @@ export default function OnboardingProfileScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar barStyle="dark-content" backgroundColor={OB_COLORS.bg} />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -276,7 +278,7 @@ export default function OnboardingProfileScreen() {
           {/* Full name */}
           <Field label="Full name" error={nameError}>
             <View style={[styles.inputBox, nameError && styles.inputBoxError]}>
-              <Ionicons name="person-outline" size={22} color="#7B746A" />
+              <Ionicons name="person-outline" size={22} color={themeColor("#7B746A", "color")} />
               <TextInput
                 style={styles.input}
                 value={fullName}
@@ -285,7 +287,7 @@ export default function OnboardingProfileScreen() {
                   if (nameError) setNameError(null);
                 }}
                 placeholder="Your full name"
-                placeholderTextColor="#9A9288"
+                placeholderTextColor={themeColor("#9A9288", "placeholderTextColor")}
                 autoCapitalize="words"
                 autoCorrect={false}
                 maxLength={50}
@@ -307,7 +309,7 @@ export default function OnboardingProfileScreen() {
                   if (usernameError) setUsernameError(null);
                 }}
                 placeholder="@username"
-                placeholderTextColor="#9A9288"
+                placeholderTextColor={themeColor("#9A9288", "placeholderTextColor")}
                 autoCapitalize="none"
                 autoCorrect={false}
                 maxLength={21}
@@ -326,11 +328,11 @@ export default function OnboardingProfileScreen() {
                 setCountryOpen(true);
               }}
             >
-              <Ionicons name="globe-outline" size={22} color="#7B746A" />
+              <Ionicons name="globe-outline" size={22} color={themeColor("#7B746A", "color")} />
               <Text style={[styles.input, styles.selectText]} numberOfLines={1}>
                 {country}
               </Text>
-              <Ionicons name="chevron-down" size={20} color="#7B746A" />
+              <Ionicons name="chevron-down" size={20} color={themeColor("#7B746A", "color")} />
             </TouchableOpacity>
           </Field>
 
@@ -433,13 +435,13 @@ export default function OnboardingProfileScreen() {
             </View>
 
             <View style={[styles.inputBox, { height: 48, marginBottom: 8 }]}>
-              <Ionicons name="search" size={20} color="#7B746A" />
+              <Ionicons name="search" size={20} color={themeColor("#7B746A", "color")} />
               <TextInput
                 style={styles.input}
                 value={countryQuery}
                 onChangeText={setCountryQuery}
                 placeholder="Search country"
-                placeholderTextColor="#9A9288"
+                placeholderTextColor={themeColor("#9A9288", "placeholderTextColor")}
                 autoCorrect={false}
               />
             </View>
@@ -484,7 +486,7 @@ export default function OnboardingProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: OB_COLORS.bg,
@@ -716,6 +718,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingVertical: 24,
   },
-});
+}));
 
 // Note: the default export above is the route; nothing else is exported.

@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -12,6 +13,7 @@ interface BottomTabBarProps {
 }
 
 export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps) {
+  useAppTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -47,7 +49,7 @@ export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps)
         <Ionicons
           name={active === "home" ? "home" : "home-outline"}
           size={22}
-          color={active === "home" ? "#986138" : "#8A8276"}
+          color={active === "home" ? themeColor("#986138", "color") : themeColor("#8A8276", "color")}
         />
         <Text
           style={[
@@ -66,7 +68,7 @@ export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps)
         onPress={() => handleTabPress("scan")}
       >
         <View style={styles.centerButtonOuter}>
-          <Ionicons name="camera-outline" size={22} color="#22201C" />
+          <Ionicons name="camera-outline" size={22} color={themeColor("#22201C", "color")} />
         </View>
         <Text style={styles.centerLabel}>Scan</Text>
       </TouchableOpacity>
@@ -80,7 +82,7 @@ export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps)
         <Ionicons
           name={active === "collection" ? "layers" : "layers-outline"}
           size={22}
-          color={active === "collection" ? "#986138" : "#8A8276"}
+          color={active === "collection" ? themeColor("#986138", "color") : themeColor("#8A8276", "color")}
         />
         <Text
           style={[
@@ -95,7 +97,7 @@ export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps)
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   tabBar: {
     flexDirection: "row",
     justifyContent: "space-around",
@@ -155,4 +157,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginTop: 2,
   },
-});
+}));

@@ -1,3 +1,4 @@
+import { resolveThemeColor as themeColor, getAppPalette, createAdaptiveStyles, useAppTheme } from "../../lib/theme";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { ReactNode, useEffect, useRef } from "react";
@@ -20,15 +21,15 @@ import { markOnboardingCompleted } from "../../lib/onboarding";
 // ---------- Theme ----------
 
 export const OB_COLORS = {
-  bg: "#F1ECE4",
-  ink: "#22201C",
-  muted: "#6F685E",
-  brown: "#8E5E34",
-  brownButton: "#91603A",
-  card: "#FAF7F2",
-  cardBorder: "#E6DFD3",
-  tile: "#E9E3D9",
-  dotInactive: "#CDBFB0",
+  get bg() { const p = getAppPalette(); return p.mode === "dark" ? p.background : "#F1ECE4"; },
+  get ink() { const p = getAppPalette(); return p.mode === "dark" ? p.text : "#22201C"; },
+  get muted() { const p = getAppPalette(); return p.mode === "dark" ? p.muted : "#6F685E"; },
+  get brown() { const p = getAppPalette(); return p.mode === "dark" ? p.accent : "#8E5E34"; },
+  get brownButton() { const p = getAppPalette(); return p.mode === "dark" ? p.accentStrong : "#91603A"; },
+  get card() { const p = getAppPalette(); return p.mode === "dark" ? p.surface : "#FAF7F2"; },
+  get cardBorder() { const p = getAppPalette(); return p.mode === "dark" ? p.border : "#E6DFD3"; },
+  get tile() { const p = getAppPalette(); return p.mode === "dark" ? p.tile : "#E9E3D9"; },
+  get dotInactive() { const p = getAppPalette(); return p.mode === "dark" ? p.offTrack : "#CDBFB0"; },
 };
 
 export const SERIF = Platform.select({
@@ -131,7 +132,7 @@ export function Coin({
             width: size * 0.3,
             height: size * 0.16,
             borderRadius: size,
-            backgroundColor: "#FFFFFF",
+            backgroundColor: themeColor("#FFFFFF", "backgroundColor"),
             opacity: 0.28,
             transform: [{ rotate: "-35deg" }],
           }}
@@ -293,9 +294,10 @@ export function OnboardingFrame({
   onPressButton: () => void;
   onSkip: () => void;
 }) {
+  const { isDark } = useAppTheme();
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar barStyle="dark-content" backgroundColor={OB_COLORS.bg} />
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={OB_COLORS.bg} />
 
       <View style={styles.topRow}>
         <TouchableOpacity hitSlop={12} onPress={onSkip}>
@@ -326,7 +328,7 @@ export function OnboardingFrame({
 // Re-exported so screens don't each need their own icon imports.
 export { Ionicons, MaterialCommunityIcons };
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: OB_COLORS.bg,
@@ -409,7 +411,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     elevation: 6,
   },
-});
+}));
 
 // expo-router treats every file under app/ as a route, so give it a default
 // export (same pattern as the other files in app/components).

@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -29,6 +30,7 @@ function formatPriceRange(symbol: string, low: number, high: number) {
 }
 
 export default function FavoritesScreen() {
+  const appTheme = useAppTheme();
   const router = useRouter();
   const [favoriteCoins, setFavoriteCoins] = useState<ScanRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,7 +82,7 @@ export default function FavoritesScreen() {
             hitSlop={8}
             onPress={() => handleRemoveFavorite(item.id)}
           >
-            <Ionicons name="heart" size={13} color="#D6455D" />
+            <Ionicons name="heart" size={13} color={themeColor("#D6455D", "color")} />
           </TouchableOpacity>
         </View>
 
@@ -111,12 +113,12 @@ export default function FavoritesScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity hitSlop={10} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#1B2A4A" />
+          <Ionicons name="arrow-back" size={22} color={themeColor("#1B2A4A", "color")} />
         </TouchableOpacity>
 
         <View style={styles.logoWrap}>
@@ -151,7 +153,7 @@ export default function FavoritesScreen() {
           !loading ? (
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="heart-outline" size={32} color="#7C5CE0" />
+                <Ionicons name="heart-outline" size={32} color={themeColor("#7C5CE0", "color")} />
               </View>
               <Text style={styles.emptyTitle}>No Favorites Yet</Text>
               <Text style={styles.emptySubtitle}>
@@ -166,7 +168,7 @@ export default function FavoritesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: "#FFFFFF",
@@ -296,4 +298,4 @@ const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 18,
   },
-});
+}));

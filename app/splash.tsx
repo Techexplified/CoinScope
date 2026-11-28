@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import Constants from "expo-constants";
@@ -44,6 +45,7 @@ function AppMark() {
 }
 
 export default function SplashScreenRoute() {
+  const appTheme = useAppTheme();
   const router = useRouter();
   const appear = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
@@ -100,7 +102,7 @@ export default function SplashScreenRoute() {
         SplashScreen.hideAsync().catch(() => {});
       }}
     >
-      <StatusBar barStyle="dark-content" backgroundColor={OB_COLORS.bg} />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       {/* Soft bronze glow behind the logo + wordmark */}
       <Animated.Image
@@ -157,8 +159,8 @@ export default function SplashScreenRoute() {
       >
         <View style={styles.dotsRow}>
           <View style={[styles.dot, { backgroundColor: OB_COLORS.brown }]} />
-          <View style={[styles.dot, { backgroundColor: "#B79C84" }]} />
-          <View style={[styles.dot, { backgroundColor: "#D9C9B8" }]} />
+          <View style={[styles.dot, { backgroundColor: themeColor("#B79C84", "backgroundColor") }]} />
+          <View style={[styles.dot, { backgroundColor: themeColor("#D9C9B8", "backgroundColor") }]} />
         </View>
         {version ? <Text style={styles.version}>Version {version}</Text> : null}
       </Animated.View>
@@ -166,7 +168,7 @@ export default function SplashScreenRoute() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: OB_COLORS.bg,
@@ -223,4 +225,4 @@ const styles = StyleSheet.create({
     color: OB_COLORS.muted,
     marginTop: 26,
   },
-});
+}));

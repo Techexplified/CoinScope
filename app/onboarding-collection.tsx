@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
@@ -55,17 +56,18 @@ function Illustration() {
       </View>
 
       <RoundBadge size={54} style={styles.exportBadge}>
-        <Ionicons name="swap-vertical" size={26} color="#FFFFFF" />
+        <Ionicons name="swap-vertical" size={26} color={themeColor("#FFFFFF", "color")} />
       </RoundBadge>
 
       <RoundBadge size={50} style={styles.themeBadge}>
-        <Ionicons name="moon" size={22} color="#2A1B10" />
+        <Ionicons name="moon" size={22} color={themeColor("#2A1B10", "color")} />
       </RoundBadge>
     </FadeIn>
   );
 }
 
 export default function OnboardingCollectionScreen() {
+  useAppTheme();
   const router = useRouter();
 
   return (
@@ -85,7 +87,7 @@ const GLOW_SIZE = 460;
 const ILLUSTRATION_WIDTH = 300;
 const ILLUSTRATION_HEIGHT = 284;
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   illustration: {
     width: ILLUSTRATION_WIDTH,
     height: ILLUSTRATION_HEIGHT,
@@ -172,4 +174,4 @@ const styles = StyleSheet.create({
     left: 4,
     top: 231,
   },
-});
+}));

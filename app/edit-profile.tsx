@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -35,6 +36,7 @@ const LEVELS: CollectorLevel[] = ["Beginner", "Hobbyist", "Expert"];
 const USERNAME_REGEX = /^[a-zA-Z0-9._]{3,20}$/;
 
 export default function EditProfileScreen() {
+  const appTheme = useAppTheme();
   const router = useRouter();
   const [originalProfile, setOriginalProfile] = useState<UserProfile | null>(null);
   const [fullName, setFullName] = useState("");
@@ -189,7 +191,7 @@ export default function EditProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-      <StatusBar barStyle="dark-content" backgroundColor={OB_COLORS.bg} />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -227,7 +229,7 @@ export default function EditProfileScreen() {
                 )}
               </View>
               <View style={styles.cameraBadge}>
-                <Ionicons name="camera" size={15} color="#241B13" />
+                <Ionicons name="camera" size={15} color={themeColor("#241B13", "color")} />
               </View>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setPhotoSheetOpen(true)} hitSlop={8}>
@@ -247,7 +249,7 @@ export default function EditProfileScreen() {
                   if (nameError) setNameError(null);
                 }}
                 placeholder="Full name"
-                placeholderTextColor="#928A80"
+                placeholderTextColor={themeColor("#928A80", "placeholderTextColor")}
                 autoCapitalize="words"
                 maxLength={50}
                 returnKeyType="next"
@@ -268,7 +270,7 @@ export default function EditProfileScreen() {
                   if (usernameError) setUsernameError(null);
                 }}
                 placeholder="username"
-                placeholderTextColor="#928A80"
+                placeholderTextColor={themeColor("#928A80", "placeholderTextColor")}
                 autoCapitalize="none"
                 autoCorrect={false}
                 maxLength={20}
@@ -287,7 +289,7 @@ export default function EditProfileScreen() {
                 value={phone}
                 onChangeText={setPhone}
                 placeholder="+91 Add phone number"
-                placeholderTextColor="#928A80"
+                placeholderTextColor={themeColor("#928A80", "placeholderTextColor")}
                 keyboardType="phone-pad"
                 maxLength={24}
               />
@@ -390,7 +392,7 @@ export default function EditProfileScreen() {
                 onChangeText={setCountryQuery}
                 style={styles.input}
                 placeholder="Search country"
-                placeholderTextColor="#928A80"
+                placeholderTextColor={themeColor("#928A80", "placeholderTextColor")}
                 autoCorrect={false}
               />
             </View>
@@ -422,7 +424,7 @@ export default function EditProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: OB_COLORS.bg },
   flex: { flex: 1 },
   scrollContent: { paddingHorizontal: 22, paddingBottom: 22 },
@@ -530,4 +532,4 @@ const styles = StyleSheet.create({
   countryRow: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: OB_COLORS.cardBorder },
   countryText: { fontFamily: SERIF, color: OB_COLORS.ink, fontSize: 15 },
   emptyText: { fontFamily: SERIF, color: OB_COLORS.muted, textAlign: "center", paddingVertical: 24 },
-});
+}));

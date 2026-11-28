@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles } from "../../lib/theme";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -12,6 +13,7 @@ import {
 import { initializeAds } from "../../lib/adMob";
 
 export default function RewardedAdTestButton() {
+  useAppTheme();
   // Keep this test component out of production builds.
   if (!__DEV__) {
     return null;
@@ -178,7 +180,7 @@ function RewardedAdTestButtonContent() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   card: {
     backgroundColor: "#FAFAFA",
     borderRadius: 18,
@@ -211,4 +213,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
   },
-});
+}));

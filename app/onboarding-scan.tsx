@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
@@ -41,13 +42,14 @@ function Illustration() {
       </View>
 
       <RoundBadge size={46} style={styles.syncBadge}>
-        <Ionicons name="sync" size={22} color="#FFFFFF" />
+        <Ionicons name="sync" size={22} color={themeColor("#FFFFFF", "color")} />
       </RoundBadge>
     </FadeIn>
   );
 }
 
 export default function OnboardingScanScreen() {
+  useAppTheme();
   const router = useRouter();
 
   return (
@@ -67,7 +69,7 @@ const GLOW_SIZE = 460;
 const ILLUSTRATION_WIDTH = 320;
 const ILLUSTRATION_HEIGHT = 280;
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   illustration: {
     width: ILLUSTRATION_WIDTH,
     height: ILLUSTRATION_HEIGHT,
@@ -138,4 +140,4 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     left: 137,
   },
-});
+}));

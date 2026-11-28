@@ -1,3 +1,4 @@
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor, getAppPalette } from "../../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -17,15 +18,15 @@ import { SERIF } from "./OnboardingShared";
 // ---------- Theme ----------
 
 const C = {
-  bg: "#F1ECE4",
-  ink: "#22201C",
-  muted: "#7D756B",
-  brown: "#8E5E34",
-  brownDark: "#91603A",
-  card: "#FAF7F2",
-  cardBorder: "#E6DFD3",
-  track: "#E2DBD0",
-  green: "#4E8A6B",
+  get bg() { const p = getAppPalette(); return p.mode === "dark" ? p.background : "#F1ECE4"; },
+  get ink() { const p = getAppPalette(); return p.mode === "dark" ? p.text : "#22201C"; },
+  get muted() { const p = getAppPalette(); return p.mode === "dark" ? p.muted : "#7D756B"; },
+  get brown() { const p = getAppPalette(); return p.mode === "dark" ? p.accent : "#8E5E34"; },
+  get brownDark() { const p = getAppPalette(); return p.mode === "dark" ? p.accentStrong : "#91603A"; },
+  get card() { const p = getAppPalette(); return p.mode === "dark" ? p.surface : "#FAF7F2"; },
+  get cardBorder() { const p = getAppPalette(); return p.mode === "dark" ? p.border : "#E6DFD3"; },
+  get track() { const p = getAppPalette(); return p.mode === "dark" ? p.tile : "#E2DBD0"; },
+  get green() { const p = getAppPalette(); return p.mode === "dark" ? p.success : "#4E8A6B"; },
 };
 
 const COIN_SIZE = 112;
@@ -76,6 +77,7 @@ type Props = {
 };
 
 export default function AnalyzingView({ frontUri, backUri, onClose }: Props) {
+  const appTheme = useAppTheme();
   const hasBack = Boolean(backUri);
 
   const [progress, setProgress] = useState(4);
@@ -146,7 +148,7 @@ export default function AnalyzingView({ frontUri, backUri, onClose }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       {/* Header */}
       <View style={styles.header}>
@@ -222,7 +224,7 @@ export default function AnalyzingView({ frontUri, backUri, onClose }: Props) {
               <View key={step.label} style={styles.stepRow}>
                 {done ? (
                   <View style={styles.stepDone}>
-                    <Ionicons name="checkmark" size={15} color="#FFFFFF" />
+                    <Ionicons name="checkmark" size={15} color={themeColor("#FFFFFF", "color")} />
                   </View>
                 ) : active ? (
                   <Animated.View
@@ -257,7 +259,7 @@ export default function AnalyzingView({ frontUri, backUri, onClose }: Props) {
 
 // ---------- Styles ----------
 
-const styles = StyleSheet.create({
+const styles = createAdaptiveStyles(StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: C.bg,
@@ -446,4 +448,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingBottom: 22,
   },
-});
+}));
