@@ -1,4 +1,8 @@
-import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
+import {
+  useAppTheme,
+  createAdaptiveStyles,
+  resolveThemeColor as themeColor,
+} from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
@@ -22,6 +26,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { CoinAnalysis } from "../lib/openrouter";
 import { consumePendingCoinReport } from "../lib/pendingCoinReport";
+import { addDownloadItem } from "../lib/downloads";
 import type { PendingCoinReport } from "../lib/pendingCoinReport";
 import { SERIF } from "./components/OnboardingShared";
 
@@ -161,8 +166,8 @@ function buildReportHtml(
   <div class="brand"><div class="brand-mark">✦</div><div><div class="brand-title">CoinScope coin report</div><div class="brand-subtitle">Generated ${escapeHtml(generatedDate)}</div></div></div>
   <div class="summary">
     <div class="coin-sides">
-      <div class="side">${imageMarkup(frontImage, "Front") }<div class="side-label">Front</div></div>
-      <div class="side">${imageMarkup(backImage, "Back") }<div class="side-label">Back</div></div>
+      <div class="side">${imageMarkup(frontImage, "Front")}<div class="side-label">Front</div></div>
+      <div class="side">${imageMarkup(backImage, "Back")}<div class="side-label">Back</div></div>
     </div>
     <div class="coin-main">
       <div class="coin-name">${escapeHtml(analysis.name)}</div>
@@ -189,10 +194,18 @@ function ReportImage({ uri, label }: { uri?: string | null; label: string }) {
   return (
     <View style={styles.sideColumn}>
       {uri ? (
-        <Image source={{ uri }} style={styles.coinSideImage} resizeMode="cover" />
+        <Image
+          source={{ uri }}
+          style={styles.coinSideImage}
+          resizeMode="cover"
+        />
       ) : (
         <View style={[styles.coinSideImage, styles.coinSidePlaceholder]}>
-          <Ionicons name="disc-outline" size={27} color={themeColor("#85877F", "color")} />
+          <Ionicons
+            name="disc-outline"
+            size={27}
+            color={themeColor("#85877F", "color")}
+          />
         </View>
       )}
       <Text style={styles.sideLabel}>{label}</Text>
@@ -200,9 +213,19 @@ function ReportImage({ uri, label }: { uri?: string | null; label: string }) {
   );
 }
 
-function SpecificationRow({ label, value, index }: { label: string; value: string; index: number }) {
+function SpecificationRow({
+  label,
+  value,
+  index,
+}: {
+  label: string;
+  value: string;
+  index: number;
+}) {
   return (
-    <View style={[styles.specificationRow, index % 2 === 0 && styles.alternateRow]}>
+    <View
+      style={[styles.specificationRow, index % 2 === 0 && styles.alternateRow]}
+    >
       <Text style={styles.specificationLabel}>{label}</Text>
       <Text style={styles.specificationValue}>{value}</Text>
     </View>
@@ -238,11 +261,17 @@ function CoinReportPage({ report }: { report: PendingCoinReport }) {
     <View style={styles.document}>
       <View style={styles.reportBrandHeader}>
         <View style={styles.brandMark}>
-          <Ionicons name="sparkles" size={19} color={themeColor("#D9A95B", "color")} />
+          <Ionicons
+            name="sparkles"
+            size={19}
+            color={themeColor("#D9A95B", "color")}
+          />
         </View>
         <View style={styles.brandTextWrap}>
           <Text style={styles.reportBrandTitle}>CoinScope coin report</Text>
-          <Text style={styles.reportBrandSubtitle}>Generated {generatedDate}</Text>
+          <Text style={styles.reportBrandSubtitle}>
+            Generated {generatedDate}
+          </Text>
         </View>
       </View>
 
@@ -280,7 +309,9 @@ function CoinReportPage({ report }: { report: PendingCoinReport }) {
         <Text style={styles.documentSectionTitle}>Price by condition</Text>
         <View style={styles.priceTable}>
           <View style={[styles.priceRow, styles.priceHeaderRow]}>
-            <Text style={[styles.priceCell, styles.priceConditionCell]}>Condition</Text>
+            <Text style={[styles.priceCell, styles.priceConditionCell]}>
+              Condition
+            </Text>
             <Text style={styles.priceCell}>Low</Text>
             <Text style={styles.priceCell}>Average</Text>
             <Text style={styles.priceCell}>High</Text>
@@ -290,10 +321,18 @@ function CoinReportPage({ report }: { report: PendingCoinReport }) {
               key={row.condition}
               style={[styles.priceRow, index % 2 === 1 && styles.alternateRow]}
             >
-              <Text style={[styles.priceCell, styles.priceConditionCell]}>{row.condition}</Text>
-              <Text style={styles.priceCell}>{formatMoney(analysis.currencySymbol, row.low)}</Text>
-              <Text style={styles.priceCell}>{formatMoney(analysis.currencySymbol, row.average)}</Text>
-              <Text style={styles.priceCell}>{formatMoney(analysis.currencySymbol, row.high)}</Text>
+              <Text style={[styles.priceCell, styles.priceConditionCell]}>
+                {row.condition}
+              </Text>
+              <Text style={styles.priceCell}>
+                {formatMoney(analysis.currencySymbol, row.low)}
+              </Text>
+              <Text style={styles.priceCell}>
+                {formatMoney(analysis.currencySymbol, row.average)}
+              </Text>
+              <Text style={styles.priceCell}>
+                {formatMoney(analysis.currencySymbol, row.high)}
+              </Text>
             </View>
           ))}
         </View>
@@ -305,7 +344,8 @@ function CoinReportPage({ report }: { report: PendingCoinReport }) {
         <Text style={styles.documentParagraph}>{analysis.history}</Text>
 
         <Text style={styles.documentFootnote}>
-          Values are estimates for guidance only. Market prices may vary by condition and demand.
+          Values are estimates for guidance only. Market prices may vary by
+          condition and demand.
         </Text>
       </View>
     </View>
@@ -315,7 +355,9 @@ function CoinReportPage({ report }: { report: PendingCoinReport }) {
 export default function CoinReportScreen() {
   const appTheme = useAppTheme();
   const router = useRouter();
-  const [report] = useState<PendingCoinReport | null>(() => consumePendingCoinReport());
+  const [report] = useState<PendingCoinReport | null>(() =>
+    consumePendingCoinReport(),
+  );
   const [pdfUri, setPdfUri] = useState<string | null>(null);
   const [pdfPageCount, setPdfPageCount] = useState(1);
   const [pdfSizeKb, setPdfSizeKb] = useState<number | null>(null);
@@ -330,15 +372,25 @@ export default function CoinReportScreen() {
     const generatePdf = async () => {
       if (!report) {
         setIsGenerating(false);
-        setGenerationError("No coin report was selected. Return to Coin Details and try again.");
+        setGenerationError(
+          "No coin report was selected. Return to Coin Details and try again.",
+        );
         return;
       }
 
       try {
         setIsGenerating(true);
         const [frontImage, backImage] = await Promise.all([
-          imageAsDataUri(report.frontImageUri, report.frontBase64, report.frontMimeType),
-          imageAsDataUri(report.backImageUri, report.backBase64, report.backMimeType),
+          imageAsDataUri(
+            report.frontImageUri,
+            report.frontBase64,
+            report.frontMimeType,
+          ),
+          imageAsDataUri(
+            report.backImageUri,
+            report.backBase64,
+            report.backMimeType,
+          ),
         ]);
         const html = buildReportHtml(report.analysis, frontImage, backImage);
         const result = await Print.printToFileAsync({
@@ -381,13 +433,18 @@ export default function CoinReportScreen() {
     try {
       const available = await Sharing.isAvailableAsync();
       if (!available) {
-        Alert.alert("Sharing unavailable", "This device cannot share PDF files right now.");
+        Alert.alert(
+          "Sharing unavailable",
+          "This device cannot share PDF files right now.",
+        );
         return;
       }
       await Sharing.shareAsync(pdfUri, {
         mimeType: "application/pdf",
         UTI: "com.adobe.pdf",
-        dialogTitle: report ? `Share ${report.analysis.name} report` : "Share coin report",
+        dialogTitle: report
+          ? `Share ${report.analysis.name} report`
+          : "Share coin report",
       });
     } catch (error) {
       console.warn("Unable to share the coin PDF:", error);
@@ -422,17 +479,63 @@ export default function CoinReportScreen() {
     if (!pdfUri || !report || isDownloading) return;
 
     setIsDownloading(true);
-    const safeCoinName = report.analysis.name
-      .trim()
-      .replace(/[^a-z0-9]+/gi, "-")
-      .replace(/^-|-$/g, "") || "Coin";
-    const fileBaseName = `CoinScope-${safeCoinName}-${report.analysis.year}-${Date.now()}`;
+    const createdAt = Date.now();
+    const safeCoinName =
+      report.analysis.name
+        .trim()
+        .replace(/[^a-z0-9]+/gi, "-")
+        .replace(/^-|-$/g, "") || "Coin";
+    const fileBaseName = `CoinScope-${safeCoinName}-${report.analysis.year}-${createdAt}`;
     const fileName = `${fileBaseName}.pdf`;
+    let appCopyUri: string | null = null;
+
+    const saveAppCopy = async () => {
+      if (!FileSystem.documentDirectory) {
+        throw new Error("The app documents folder is unavailable.");
+      }
+      const downloadDirectory = `${FileSystem.documentDirectory}coinscope-downloads/`;
+      const directoryInfo = await FileSystem.getInfoAsync(downloadDirectory);
+      if (!directoryInfo.exists) {
+        await FileSystem.makeDirectoryAsync(downloadDirectory, {
+          intermediates: true,
+        });
+      }
+      const destination = `${downloadDirectory}${fileName}`;
+      await FileSystem.copyAsync({ from: pdfUri, to: destination });
+      appCopyUri = destination;
+      const info = await FileSystem.getInfoAsync(destination);
+      const sizeBytes =
+        info.exists && "size" in info && typeof info.size === "number"
+          ? info.size
+          : Math.max(0, (pdfSizeKb || 0) * 1024);
+      return sizeBytes;
+    };
+
+    const registerSavedReport = async (
+      sizeBytes: number,
+      externalUri?: string,
+    ) => {
+      if (!appCopyUri)
+        throw new Error("The downloaded report copy was not created.");
+      await addDownloadItem({
+        id: fileBaseName,
+        category: "report",
+        title: `${report.analysis.name} (${report.analysis.year}) report`,
+        fileName,
+        uri: appCopyUri,
+        externalUri,
+        mimeType: "application/pdf",
+        sizeBytes,
+        createdAt,
+      });
+    };
 
     try {
+      const sizeBytes = await saveAppCopy();
+
       if (Platform.OS === "android") {
-        // Android uses the Storage Access Framework so the file is visible in
-        // the user's Downloads folder instead of being trapped in app storage.
+        // Save a public copy using Android's Storage Access Framework while
+        // keeping an app-owned copy for the in-app Downloads list.
         const base64 = await FileSystem.readAsStringAsync(pdfUri, {
           encoding: FileSystem.EncodingType.Base64,
         });
@@ -441,60 +544,71 @@ export default function CoinReportScreen() {
         const writeToDirectory = async (directoryUri: string) => {
           const destinationUri = await StorageAccessFramework.createFileAsync(
             directoryUri,
-            fileBaseName,
+            fileName,
             "application/pdf",
           );
           await FileSystem.writeAsStringAsync(destinationUri, base64, {
             encoding: FileSystem.EncodingType.Base64,
           });
+          return destinationUri;
         };
 
+        let externalUri: string | undefined;
         let directoryUri = await AsyncStorage.getItem(DOWNLOAD_DIRECTORY_KEY);
 
-        // Reuse the folder permission on later downloads. If Android has
-        // revoked it, clear the saved URI and ask the user to select again.
         if (directoryUri) {
           try {
-            await writeToDirectory(directoryUri);
-            Alert.alert("PDF downloaded", `Saved to Downloads as ${fileName}.`);
-            return;
+            externalUri = await writeToDirectory(directoryUri);
           } catch (savedFolderError) {
-            console.warn("Saved Downloads folder is no longer available:", savedFolderError);
+            console.warn(
+              "Saved Downloads folder is no longer available:",
+              savedFolderError,
+            );
             await AsyncStorage.removeItem(DOWNLOAD_DIRECTORY_KEY);
             directoryUri = null;
           }
         }
 
-        const downloadsRootUri = StorageAccessFramework.getUriForDirectoryInRoot("Download");
-        const permission = await StorageAccessFramework.requestDirectoryPermissionsAsync(
-          downloadsRootUri,
-        );
-        if (!permission.granted || !permission.directoryUri) {
-          return;
+        if (!externalUri) {
+          const downloadsRootUri =
+            StorageAccessFramework.getUriForDirectoryInRoot("Download");
+          const permission =
+            await StorageAccessFramework.requestDirectoryPermissionsAsync(
+              downloadsRootUri,
+            );
+          if (!permission.granted || !permission.directoryUri) {
+            if (appCopyUri)
+              await FileSystem.deleteAsync(appCopyUri, { idempotent: true });
+            appCopyUri = null;
+            return;
+          }
+
+          directoryUri = permission.directoryUri;
+          externalUri = await writeToDirectory(directoryUri);
+          await AsyncStorage.setItem(DOWNLOAD_DIRECTORY_KEY, directoryUri);
         }
 
-        directoryUri = permission.directoryUri;
-        await writeToDirectory(directoryUri);
-        await AsyncStorage.setItem(DOWNLOAD_DIRECTORY_KEY, directoryUri);
-        Alert.alert("PDF downloaded", `Saved to Downloads as ${fileName}.`);
+        await registerSavedReport(sizeBytes, externalUri);
+        Alert.alert(
+          "PDF downloaded",
+          `${fileName} is now available in Downloads and CoinScope.`,
+        );
         return;
       }
 
       if (Platform.OS === "ios") {
-        // iOS doesn't allow apps to write directly into the public Downloads
-        // folder. Export the PDF through the share sheet so the user can
-        // choose “Save to Files”. Keep an app-owned copy as well.
-        if (!FileSystem.documentDirectory) {
-          throw new Error("The app documents folder is unavailable.");
-        }
-        const savedUri = `${FileSystem.documentDirectory}${fileName}`;
-        await FileSystem.copyAsync({ from: pdfUri, to: savedUri });
+        // iOS exports the app-owned file through the system share sheet, where
+        // the user can choose Save to Files. It remains listed in CoinScope.
+        await registerSavedReport(sizeBytes);
         const available = await Sharing.isAvailableAsync();
         if (!available) {
-          Alert.alert("PDF saved", "The report was saved inside CoinScope, but sharing is unavailable.");
+          Alert.alert(
+            "PDF saved",
+            "The report is saved in CoinScope Downloads, but sharing is unavailable.",
+          );
           return;
         }
-        await Sharing.shareAsync(savedUri, {
+        await Sharing.shareAsync(appCopyUri!, {
           mimeType: "application/pdf",
           UTI: "com.adobe.pdf",
           dialogTitle: "Save CoinScope PDF report",
@@ -502,9 +616,17 @@ export default function CoinReportScreen() {
         return;
       }
 
+      await registerSavedReport(sizeBytes);
       await sharePdf();
     } catch (error) {
       console.error("Unable to download the coin PDF:", error);
+      if (appCopyUri) {
+        try {
+          await FileSystem.deleteAsync(appCopyUri, { idempotent: true });
+        } catch {
+          // Preserve the original save error.
+        }
+      }
       Alert.alert(
         "Download failed",
         Platform.OS === "android"
@@ -518,7 +640,10 @@ export default function CoinReportScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
+      <StatusBar
+        barStyle={appTheme.isDark ? "light-content" : "dark-content"}
+        backgroundColor={appTheme.palette.background}
+      />
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.headerButton}
@@ -526,11 +651,18 @@ export default function CoinReportScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="chevron-back" size={23} color={themeColor(INK, "color")} />
+          <Ionicons
+            name="chevron-back"
+            size={23}
+            color={themeColor(INK, "color")}
+          />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Coin report</Text>
         <TouchableOpacity
-          style={[styles.headerButton, (!pdfUri || isDownloading) && styles.disabledButton]}
+          style={[
+            styles.headerButton,
+            (!pdfUri || isDownloading) && styles.disabledButton,
+          ]}
           onPress={() => void downloadPdf()}
           disabled={!pdfUri || isDownloading}
           accessibilityRole="button"
@@ -540,7 +672,11 @@ export default function CoinReportScreen() {
           {isDownloading ? (
             <ActivityIndicator size="small" color={themeColor(INK, "color")} />
           ) : (
-            <Ionicons name="download-outline" size={21} color={themeColor(INK, "color")} />
+            <Ionicons
+              name="download-outline"
+              size={21}
+              color={themeColor(INK, "color")}
+            />
           )}
         </TouchableOpacity>
       </View>
@@ -554,7 +690,11 @@ export default function CoinReportScreen() {
           <CoinReportPage report={report} />
         ) : (
           <View style={styles.emptyState}>
-            <Ionicons name="document-text-outline" size={42} color={themeColor(BRAND, "color")} />
+            <Ionicons
+              name="document-text-outline"
+              size={42}
+              color={themeColor(BRAND, "color")}
+            />
             <Text style={styles.emptyStateTitle}>No coin report available</Text>
             <Text style={styles.emptyStateText}>
               Return to Coin Details and select Share PDF report again.
@@ -580,7 +720,11 @@ export default function CoinReportScreen() {
 
       <View style={styles.bottomBar}>
         <TouchableOpacity
-          style={[styles.bottomButton, styles.openButton, !pdfUri && styles.disabledButton]}
+          style={[
+            styles.bottomButton,
+            styles.openButton,
+            !pdfUri && styles.disabledButton,
+          ]}
           onPress={() => void openWith()}
           disabled={!pdfUri || isOpening}
           activeOpacity={0.8}
@@ -588,17 +732,29 @@ export default function CoinReportScreen() {
           {isOpening ? (
             <ActivityIndicator size="small" color={themeColor(INK, "color")} />
           ) : (
-            <Ionicons name="document-outline" size={20} color={themeColor(INK, "color")} />
+            <Ionicons
+              name="document-outline"
+              size={20}
+              color={themeColor(INK, "color")}
+            />
           )}
           <Text style={styles.openButtonText}>Open with</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.bottomButton, styles.shareButton, !pdfUri && styles.disabledShareButton]}
+          style={[
+            styles.bottomButton,
+            styles.shareButton,
+            !pdfUri && styles.disabledShareButton,
+          ]}
           onPress={() => void sharePdf()}
           disabled={!pdfUri}
           activeOpacity={0.8}
         >
-          <Ionicons name="share-social-outline" size={20} color={themeColor("#FFFFFF", "color")} />
+          <Ionicons
+            name="share-social-outline"
+            size={20}
+            color={themeColor("#FFFFFF", "color")}
+          />
           <Text style={styles.shareButtonText}>Share</Text>
         </TouchableOpacity>
       </View>
@@ -612,354 +768,380 @@ export default function CoinReportScreen() {
   );
 }
 
-const styles = createAdaptiveStyles(StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F1ECE4",
+const styles = createAdaptiveStyles(
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: "#F1ECE4",
+    },
+    header: {
+      minHeight: 62,
+      paddingHorizontal: 17,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: "#F1ECE4",
+    },
+    headerButton: {
+      width: 43,
+      height: 43,
+      borderRadius: 22,
+      backgroundColor: "#FCFAF6",
+      borderWidth: 1,
+      borderColor: "#DDD4C7",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    headerTitle: {
+      fontFamily: SERIF,
+      fontSize: 18,
+      color: INK,
+      fontWeight: "700",
+    },
+    previewArea: {
+      flex: 1,
+      backgroundColor: "#E8E4DB",
+    },
+    previewContent: {
+      paddingHorizontal: 19,
+      paddingTop: 13,
+      paddingBottom: 22,
+      alignItems: "center",
+    },
+    document: {
+      width: "100%",
+      maxWidth: 520,
+      backgroundColor: PAPER,
+      borderRadius: 4,
+      overflow: "hidden",
+      elevation: 2,
+      shadowColor: "#000000",
+      shadowOpacity: 0.08,
+      shadowRadius: 5,
+      shadowOffset: { width: 0, height: 2 },
+    },
+    reportBrandHeader: {
+      minHeight: 42,
+      backgroundColor: "#2D3632",
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 9,
+    },
+    brandMark: {
+      width: 29,
+      height: 29,
+      borderRadius: 7,
+      backgroundColor: "#17221D",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    brandTextWrap: {
+      flex: 1,
+    },
+    reportBrandTitle: {
+      color: "#F3D3A5",
+      fontFamily: SERIF,
+      fontSize: 12.5,
+      fontWeight: "700",
+    },
+    reportBrandSubtitle: {
+      color: "#D7C9B6",
+      fontFamily: SERIF,
+      fontSize: 7.5,
+      marginTop: 1,
+    },
+    documentBody: {
+      paddingHorizontal: 12,
+      paddingTop: 13,
+      paddingBottom: 15,
+    },
+    summaryRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      marginBottom: 10,
+    },
+    coinSidesRow: {
+      flexDirection: "row",
+      gap: 6,
+    },
+    sideColumn: {
+      width: 58,
+      alignItems: "center",
+    },
+    coinSideImage: {
+      width: 54,
+      height: 54,
+      borderRadius: 27,
+      borderWidth: 1,
+      borderColor: "#BDBAB1",
+      backgroundColor: "#DEDED8",
+    },
+    coinSidePlaceholder: {
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sideLabel: {
+      color: "#6E665D",
+      fontFamily: SERIF,
+      fontSize: 8.5,
+      marginTop: 3,
+    },
+    coinSummary: {
+      flex: 1,
+      minWidth: 0,
+      paddingLeft: 1,
+    },
+    coinName: {
+      fontFamily: SERIF,
+      color: INK,
+      fontSize: 16,
+      fontWeight: "700",
+    },
+    coinMeta: {
+      fontFamily: SERIF,
+      color: "#786F65",
+      fontSize: 8.5,
+      marginTop: 2,
+    },
+    estimatedLabel: {
+      fontFamily: SERIF,
+      color: "#786F65",
+      fontSize: 8,
+      marginTop: 8,
+    },
+    estimatedValue: {
+      fontFamily: SERIF,
+      color: "#925A31",
+      fontSize: 13.5,
+      fontWeight: "700",
+      marginTop: 1,
+    },
+    coinCondition: {
+      fontFamily: SERIF,
+      color: "#786F65",
+      fontSize: 7.5,
+      marginTop: 3,
+    },
+    documentSectionTitle: {
+      fontFamily: SERIF,
+      color: INK,
+      fontSize: 10.5,
+      fontWeight: "700",
+      marginTop: 9,
+      marginBottom: 4,
+    },
+    specificationsTable: {
+      borderWidth: 1,
+      borderColor: "#EEE9E1",
+    },
+    specificationRow: {
+      minHeight: 19,
+      paddingHorizontal: 6,
+      paddingVertical: 3,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    alternateRow: {
+      backgroundColor: "#F2EEE7",
+    },
+    specificationLabel: {
+      flex: 1,
+      fontFamily: SERIF,
+      color: "#786F65",
+      fontSize: 8.5,
+    },
+    specificationValue: {
+      flex: 1,
+      textAlign: "right",
+      fontFamily: SERIF,
+      color: "#302A24",
+      fontSize: 8.5,
+      fontWeight: "700",
+    },
+    priceTable: {
+      borderWidth: 1,
+      borderColor: "#EEE9E1",
+    },
+    priceRow: {
+      minHeight: 20,
+      paddingHorizontal: 4,
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    priceHeaderRow: {
+      backgroundColor: "#F2EEE7",
+    },
+    priceCell: {
+      flex: 1,
+      textAlign: "right",
+      fontFamily: SERIF,
+      color: "#4C443B",
+      fontSize: 7.5,
+    },
+    priceConditionCell: {
+      flex: 1.35,
+      textAlign: "left",
+      fontWeight: "700",
+    },
+    documentParagraph: {
+      fontFamily: SERIF,
+      color: "#696157",
+      fontSize: 8.5,
+      lineHeight: 13,
+    },
+    documentFootnote: {
+      fontFamily: SERIF,
+      color: "#9A9186",
+      fontSize: 7.5,
+      marginTop: 12,
+    },
+    pdfMetadata: {
+      fontFamily: SERIF,
+      fontSize: 13,
+      color: "#766E64",
+      textAlign: "center",
+      marginTop: 17,
+    },
+    emptyState: {
+      backgroundColor: "#FCFAF6",
+      borderRadius: 18,
+      alignItems: "center",
+      padding: 25,
+      marginTop: 45,
+    },
+    emptyStateTitle: {
+      fontFamily: SERIF,
+      fontSize: 16,
+      fontWeight: "700",
+      color: INK,
+      marginTop: 10,
+    },
+    emptyStateText: {
+      fontFamily: SERIF,
+      fontSize: 12,
+      color: "#766E64",
+      textAlign: "center",
+      marginTop: 6,
+      lineHeight: 18,
+    },
+    retryButton: {
+      marginTop: 12,
+      paddingHorizontal: 15,
+      paddingVertical: 9,
+      borderRadius: 18,
+      backgroundColor: "#E9E2D8",
+    },
+    retryButtonText: {
+      color: BRAND,
+      fontFamily: SERIF,
+      fontSize: 12,
+      fontWeight: "700",
+    },
+    bottomBar: {
+      flexDirection: "row",
+      gap: 11,
+      paddingHorizontal: 23,
+      paddingTop: 13,
+      paddingBottom: 11,
+      backgroundColor: "#F1ECE4",
+      borderTopWidth: 1,
+      borderTopColor: "#E3DCCF",
+    },
+    bottomButton: {
+      flex: 1,
+      height: 53,
+      borderRadius: 28,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 9,
+    },
+    openButton: {
+      backgroundColor: "#FCFAF6",
+      borderWidth: 1,
+      borderColor: "#DCD2C5",
+    },
+    shareButton: {
+      backgroundColor: BRAND,
+    },
+    disabledButton: {
+      opacity: 0.55,
+    },
+    disabledShareButton: {
+      opacity: 0.45,
+    },
+    openButtonText: {
+      fontFamily: SERIF,
+      fontSize: 16,
+      color: INK,
+      fontWeight: "700",
+    },
+    shareButtonText: {
+      fontFamily: SERIF,
+      fontSize: 16,
+      color: "#FFFFFF",
+      fontWeight: "700",
+    },
+    generatingPill: {
+      position: "absolute",
+      top: 72,
+      alignSelf: "center",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 7,
+      paddingVertical: 7,
+      paddingHorizontal: 12,
+      borderRadius: 16,
+      backgroundColor: "#FCFAF6",
+      borderWidth: 1,
+      borderColor: "#DED6CA",
+    },
+    generatingText: {
+      fontFamily: SERIF,
+      fontSize: 11,
+      color: "#766E64",
+    },
+  }),
+  {
+    // Keep the report page's own document typography and paper colors unchanged.
+    // The surrounding navigation and preview chrome still follows app theme.
+    preserveColorsFor: [
+      "document",
+      "documentBody",
+      "documentFootnote",
+      "documentParagraph",
+      "documentSectionTitle",
+      "reportBrandHeader",
+      "reportBrandTitle",
+      "reportBrandSubtitle",
+      "brandMark",
+      "brandTextWrap",
+      "coinSideImage",
+      "coinSidePlaceholder",
+      "coinSidesRow",
+      "sideColumn",
+      "sideLabel",
+      "coinSummary",
+      "coinName",
+      "coinMeta",
+      "estimatedLabel",
+      "estimatedValue",
+      "coinCondition",
+      "specificationsTable",
+      "specificationRow",
+      "alternateRow",
+      "specificationLabel",
+      "specificationValue",
+      "priceTable",
+      "priceRow",
+      "priceHeaderRow",
+      "priceCell",
+      "priceConditionCell",
+    ],
   },
-  header: {
-    minHeight: 62,
-    paddingHorizontal: 17,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#F1ECE4",
-  },
-  headerButton: {
-    width: 43,
-    height: 43,
-    borderRadius: 22,
-    backgroundColor: "#FCFAF6",
-    borderWidth: 1,
-    borderColor: "#DDD4C7",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: {
-    fontFamily: SERIF,
-    fontSize: 18,
-    color: INK,
-    fontWeight: "700",
-  },
-  previewArea: {
-    flex: 1,
-    backgroundColor: "#E8E4DB",
-  },
-  previewContent: {
-    paddingHorizontal: 19,
-    paddingTop: 13,
-    paddingBottom: 22,
-    alignItems: "center",
-  },
-  document: {
-    width: "100%",
-    maxWidth: 520,
-    backgroundColor: PAPER,
-    borderRadius: 4,
-    overflow: "hidden",
-    elevation: 2,
-    shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowRadius: 5,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  reportBrandHeader: {
-    minHeight: 42,
-    backgroundColor: "#2D3632",
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-  },
-  brandMark: {
-    width: 29,
-    height: 29,
-    borderRadius: 7,
-    backgroundColor: "#17221D",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brandTextWrap: {
-    flex: 1,
-  },
-  reportBrandTitle: {
-    color: "#F3D3A5",
-    fontFamily: SERIF,
-    fontSize: 12.5,
-    fontWeight: "700",
-  },
-  reportBrandSubtitle: {
-    color: "#D7C9B6",
-    fontFamily: SERIF,
-    fontSize: 7.5,
-    marginTop: 1,
-  },
-  documentBody: {
-    paddingHorizontal: 12,
-    paddingTop: 13,
-    paddingBottom: 15,
-  },
-  summaryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 10,
-  },
-  coinSidesRow: {
-    flexDirection: "row",
-    gap: 6,
-  },
-  sideColumn: {
-    width: 58,
-    alignItems: "center",
-  },
-  coinSideImage: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    borderWidth: 1,
-    borderColor: "#BDBAB1",
-    backgroundColor: "#DEDED8",
-  },
-  coinSidePlaceholder: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sideLabel: {
-    color: "#6E665D",
-    fontFamily: SERIF,
-    fontSize: 8.5,
-    marginTop: 3,
-  },
-  coinSummary: {
-    flex: 1,
-    minWidth: 0,
-    paddingLeft: 1,
-  },
-  coinName: {
-    fontFamily: SERIF,
-    color: INK,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  coinMeta: {
-    fontFamily: SERIF,
-    color: "#786F65",
-    fontSize: 8.5,
-    marginTop: 2,
-  },
-  estimatedLabel: {
-    fontFamily: SERIF,
-    color: "#786F65",
-    fontSize: 8,
-    marginTop: 8,
-  },
-  estimatedValue: {
-    fontFamily: SERIF,
-    color: "#925A31",
-    fontSize: 13.5,
-    fontWeight: "700",
-    marginTop: 1,
-  },
-  coinCondition: {
-    fontFamily: SERIF,
-    color: "#786F65",
-    fontSize: 7.5,
-    marginTop: 3,
-  },
-  documentSectionTitle: {
-    fontFamily: SERIF,
-    color: INK,
-    fontSize: 10.5,
-    fontWeight: "700",
-    marginTop: 9,
-    marginBottom: 4,
-  },
-  specificationsTable: {
-    borderWidth: 1,
-    borderColor: "#EEE9E1",
-  },
-  specificationRow: {
-    minHeight: 19,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  alternateRow: {
-    backgroundColor: "#F2EEE7",
-  },
-  specificationLabel: {
-    flex: 1,
-    fontFamily: SERIF,
-    color: "#786F65",
-    fontSize: 8.5,
-  },
-  specificationValue: {
-    flex: 1,
-    textAlign: "right",
-    fontFamily: SERIF,
-    color: "#302A24",
-    fontSize: 8.5,
-    fontWeight: "700",
-  },
-  priceTable: {
-    borderWidth: 1,
-    borderColor: "#EEE9E1",
-  },
-  priceRow: {
-    minHeight: 20,
-    paddingHorizontal: 4,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  priceHeaderRow: {
-    backgroundColor: "#F2EEE7",
-  },
-  priceCell: {
-    flex: 1,
-    textAlign: "right",
-    fontFamily: SERIF,
-    color: "#4C443B",
-    fontSize: 7.5,
-  },
-  priceConditionCell: {
-    flex: 1.35,
-    textAlign: "left",
-    fontWeight: "700",
-  },
-  documentParagraph: {
-    fontFamily: SERIF,
-    color: "#696157",
-    fontSize: 8.5,
-    lineHeight: 13,
-  },
-  documentFootnote: {
-    fontFamily: SERIF,
-    color: "#9A9186",
-    fontSize: 7.5,
-    marginTop: 12,
-  },
-  pdfMetadata: {
-    fontFamily: SERIF,
-    fontSize: 13,
-    color: "#766E64",
-    textAlign: "center",
-    marginTop: 17,
-  },
-  emptyState: {
-    backgroundColor: "#FCFAF6",
-    borderRadius: 18,
-    alignItems: "center",
-    padding: 25,
-    marginTop: 45,
-  },
-  emptyStateTitle: {
-    fontFamily: SERIF,
-    fontSize: 16,
-    fontWeight: "700",
-    color: INK,
-    marginTop: 10,
-  },
-  emptyStateText: {
-    fontFamily: SERIF,
-    fontSize: 12,
-    color: "#766E64",
-    textAlign: "center",
-    marginTop: 6,
-    lineHeight: 18,
-  },
-  retryButton: {
-    marginTop: 12,
-    paddingHorizontal: 15,
-    paddingVertical: 9,
-    borderRadius: 18,
-    backgroundColor: "#E9E2D8",
-  },
-  retryButtonText: {
-    color: BRAND,
-    fontFamily: SERIF,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  bottomBar: {
-    flexDirection: "row",
-    gap: 11,
-    paddingHorizontal: 23,
-    paddingTop: 13,
-    paddingBottom: 11,
-    backgroundColor: "#F1ECE4",
-    borderTopWidth: 1,
-    borderTopColor: "#E3DCCF",
-  },
-  bottomButton: {
-    flex: 1,
-    height: 53,
-    borderRadius: 28,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-  },
-  openButton: {
-    backgroundColor: "#FCFAF6",
-    borderWidth: 1,
-    borderColor: "#DCD2C5",
-  },
-  shareButton: {
-    backgroundColor: BRAND,
-  },
-  disabledButton: {
-    opacity: 0.55,
-  },
-  disabledShareButton: {
-    opacity: 0.45,
-  },
-  openButtonText: {
-    fontFamily: SERIF,
-    fontSize: 16,
-    color: INK,
-    fontWeight: "700",
-  },
-  shareButtonText: {
-    fontFamily: SERIF,
-    fontSize: 16,
-    color: "#FFFFFF",
-    fontWeight: "700",
-  },
-  generatingPill: {
-    position: "absolute",
-    top: 72,
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: "#FCFAF6",
-    borderWidth: 1,
-    borderColor: "#DED6CA",
-  },
-  generatingText: {
-    fontFamily: SERIF,
-    fontSize: 11,
-    color: "#766E64",
-  },
-}), {
-  // Keep the report page's own document typography and paper colors unchanged.
-  // The surrounding navigation and preview chrome still follows app theme.
-  preserveColorsFor: [
-    "document", "documentBody", "documentFootnote", "documentParagraph",
-    "documentSectionTitle", "reportBrandHeader", "reportBrandTitle",
-    "reportBrandSubtitle", "brandMark", "brandTextWrap", "coinSideImage",
-    "coinSidePlaceholder", "coinSidesRow", "sideColumn", "sideLabel",
-    "coinSummary", "coinName", "coinMeta", "estimatedLabel", "estimatedValue",
-    "coinCondition", "specificationsTable", "specificationRow", "alternateRow",
-    "specificationLabel", "specificationValue", "priceTable", "priceRow",
-    "priceHeaderRow", "priceCell", "priceConditionCell",
-  ],
-});
+);
