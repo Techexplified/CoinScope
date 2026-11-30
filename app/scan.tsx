@@ -1,4 +1,4 @@
-import { createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
+import { createAdaptiveStyles, resolveThemeColor as themeColor, useAppTheme } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
@@ -93,6 +93,7 @@ async function toSquareShot(
 // ---------- Screen ----------
 
 export default function ScanScreen() {
+  const { settings } = useAppTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const cameraRef = useRef<CameraView>(null);
@@ -412,7 +413,7 @@ export default function ScanScreen() {
       <Modal
         visible={helpVisible}
         transparent
-        animationType="slide"
+        animationType={settings.reduceMotion ? "none" : "slide"}
         statusBarTranslucent
         onRequestClose={() => setHelpVisible(false)}
       >

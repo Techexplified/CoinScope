@@ -579,7 +579,7 @@ export default function CollectionScreen() {
       <Modal
         visible={countryModalVisible}
         transparent
-        animationType="fade"
+        animationType={appTheme.settings.reduceMotion ? "none" : "fade"}
         onRequestClose={() => setCountryModalVisible(false)}
       >
         <Pressable style={styles.modalOverlay} onPress={() => setCountryModalVisible(false)}>
@@ -619,7 +619,7 @@ export default function CollectionScreen() {
       <Modal
         visible={sortModalVisible}
         transparent
-        animationType="slide"
+        animationType={appTheme.settings.reduceMotion ? "none" : "slide"}
         onRequestClose={() => setSortModalVisible(false)}
       >
         <Pressable style={styles.modalOverlay} onPress={() => setSortModalVisible(false)}>
@@ -654,7 +654,7 @@ export default function CollectionScreen() {
       <Modal
         visible={selectedCoin !== null}
         transparent
-        animationType="fade"
+        animationType={appTheme.settings.reduceMotion ? "none" : "fade"}
         statusBarTranslucent
         onRequestClose={closeCoinActionSheet}
       >

@@ -40,7 +40,7 @@ export default function ProfileMenuSheet({
   onPressAppearance,
   onPressHelp,
 }: ProfileMenuSheetProps) {
-  useAppTheme();
+  const { settings } = useAppTheme();
   const insets = useSafeAreaInsets();
 
   const rawName = profile?.fullName?.trim() || "";
@@ -52,7 +52,7 @@ export default function ProfileMenuSheet({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={settings.reduceMotion ? "none" : "slide"}
       onRequestClose={onClose}
     >
       <Pressable style={styles.backdrop} onPress={onClose}>

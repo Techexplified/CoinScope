@@ -46,6 +46,7 @@ function AppMark() {
 
 export default function SplashScreenRoute() {
   const appTheme = useAppTheme();
+  const reduceMotion = appTheme.settings.reduceMotion;
   const router = useRouter();
   const appear = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
@@ -59,7 +60,19 @@ export default function SplashScreenRoute() {
     height / 2 - liftDistance + GROUP_CENTER_BELOW_MARK_CENTER;
 
   useEffect(() => {
-    Animated.parallel([
+    // Wait for saved preferences so the splash never briefly animates when
+    // Reduce Motion was enabled on the previous launch.
+    if (!appTheme.ready) return;
+
+    if (reduceMotion) {
+      appear.stopAnimation();
+      lift.stopAnimation();
+      appear.setValue(1);
+      lift.setValue(1);
+      return;
+    }
+
+    const animation = Animated.parallel([
       Animated.timing(appear, {
         toValue: 1,
         duration: 700,
@@ -74,8 +87,10 @@ export default function SplashScreenRoute() {
         easing: Easing.inOut(Easing.cubic),
         useNativeDriver: true,
       }),
-    ]).start();
-  }, [appear, lift]);
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [appTheme.ready, appear, lift, reduceMotion]);
 
   useEffect(() => {
     let cancelled = false;

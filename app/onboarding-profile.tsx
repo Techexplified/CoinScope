@@ -384,7 +384,7 @@ export default function OnboardingProfileScreen() {
       <Modal
         visible={photoSheetOpen}
         transparent
-        animationType="fade"
+        animationType={appTheme.settings.reduceMotion ? "none" : "fade"}
         onRequestClose={() => setPhotoSheetOpen(false)}
       >
         <Pressable
@@ -422,7 +422,7 @@ export default function OnboardingProfileScreen() {
       <Modal
         visible={countryOpen}
         transparent
-        animationType="slide"
+        animationType={appTheme.settings.reduceMotion ? "none" : "slide"}
         onRequestClose={() => setCountryOpen(false)}
       >
         <Pressable style={styles.backdrop} onPress={() => setCountryOpen(false)}>

@@ -1,4 +1,4 @@
-import { AppThemeProvider } from "../lib/theme";
+import { AppThemeProvider, useAppTheme } from "../lib/theme";
 import { Stack, useNavigationContainerRef, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef } from "react";
@@ -7,7 +7,9 @@ import { useEffect, useRef } from "react";
 // so the home screen never flashes before the splash / onboarding flow.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function RootLayout() {
+function RootNavigator() {
+  const { settings } = useAppTheme();
+  const reduceMotion = settings.reduceMotion;
   const router = useRouter();
   const navigationRef = useNavigationContainerRef();
   const hasBooted = useRef(false);
@@ -42,10 +44,10 @@ export default function RootLayout() {
   }, [navigationRef, router]);
 
   return (
-    <AppThemeProvider>
       <Stack
         screenOptions={{
           headerShown: false,
+          animation: reduceMotion ? "none" : "default",
         }}
       >
         {/* No animation: a fade here would briefly reveal the home screen. */}
@@ -55,14 +57,21 @@ export default function RootLayout() {
         />
         <Stack.Screen
           name="onboarding-scan"
-          options={{ animation: "fade", gestureEnabled: false }}
+          options={{ animation: reduceMotion ? "none" : "fade", gestureEnabled: false }}
         />
-        <Stack.Screen name="onboarding-collection" />
+        <Stack.Screen name="onboarding-collection" options={{ animation: reduceMotion ? "none" : "default" }} />
         <Stack.Screen
           name="scan"
-          options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+          options={{ animation: reduceMotion ? "none" : "slide_from_bottom", gestureEnabled: false }}
         />
       </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AppThemeProvider>
+      <RootNavigator />
     </AppThemeProvider>
   );
 }

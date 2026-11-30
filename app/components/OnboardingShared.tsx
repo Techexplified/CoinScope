@@ -185,16 +185,33 @@ export function FadeIn({
   delay?: number;
   style?: ViewStyle;
 }) {
-  const progress = useRef(new Animated.Value(0)).current;
+  const { settings } = useAppTheme();
+  const reduceMotion = settings.reduceMotion;
+  const progress = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+
   useEffect(() => {
-    Animated.timing(progress, {
+    if (reduceMotion) {
+      progress.stopAnimation();
+      progress.setValue(1);
+      return;
+    }
+
+    progress.setValue(0);
+    const animation = Animated.timing(progress, {
       toValue: 1,
       duration: 520,
       delay,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
-    }).start();
-  }, [delay, progress]);
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [delay, progress, reduceMotion]);
+
+  if (reduceMotion) {
+    return <View style={style}>{children}</View>;
+  }
+
   return (
     <Animated.View
       style={[

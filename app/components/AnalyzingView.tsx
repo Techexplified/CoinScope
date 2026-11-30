@@ -78,20 +78,36 @@ type Props = {
 
 export default function AnalyzingView({ frontUri, backUri, onClose }: Props) {
   const appTheme = useAppTheme();
+  const reduceMotion = appTheme.settings.reduceMotion;
   const hasBack = Boolean(backUri);
 
-  const [progress, setProgress] = useState(4);
+  // With Reduce Motion enabled, show a stable progress state instead of a
+  // continuously moving progress bar and scanning indicators.
+  const [progress, setProgress] = useState(reduceMotion ? 64 : 4);
   const scan = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (reduceMotion) {
+      setProgress(64);
+      return;
+    }
+
     const id = setInterval(() => {
       setProgress((p) => p + (PROGRESS_CAP - p) * 0.035);
     }, 120);
     return () => clearInterval(id);
-  }, []);
+  }, [reduceMotion]);
 
   useEffect(() => {
+    if (reduceMotion) {
+      scan.stopAnimation();
+      spin.stopAnimation();
+      scan.setValue(0);
+      spin.setValue(0);
+      return;
+    }
+
     const scanLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(scan, {
@@ -122,7 +138,7 @@ export default function AnalyzingView({ frontUri, backUri, onClose }: Props) {
       scanLoop.stop();
       spinLoop.stop();
     };
-  }, [scan, spin]);
+  }, [reduceMotion, scan, spin]);
 
   const steps = [
     {
@@ -192,15 +208,21 @@ export default function AnalyzingView({ frontUri, backUri, onClose }: Props) {
             )}
           </View>
 
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.scanBand,
-              { transform: [{ translateY: scanTranslate }] },
-            ]}
-          >
-            <View style={styles.scanLine} />
-          </Animated.View>
+          {reduceMotion ? (
+            <View pointerEvents="none" style={styles.scanBand}>
+              <View style={styles.scanLine} />
+            </View>
+          ) : (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.scanBand,
+                { transform: [{ translateY: scanTranslate }] },
+              ]}
+            >
+              <View style={styles.scanLine} />
+            </Animated.View>
+          )}
         </View>
 
         {/* Title + progress */}
@@ -227,12 +249,16 @@ export default function AnalyzingView({ frontUri, backUri, onClose }: Props) {
                     <Ionicons name="checkmark" size={15} color={themeColor("#FFFFFF", "color")} />
                   </View>
                 ) : active ? (
-                  <Animated.View
-                    style={[
-                      styles.stepActive,
-                      { transform: [{ rotate: spinRotate }] },
-                    ]}
-                  />
+                  reduceMotion ? (
+                    <View style={styles.stepActive} />
+                  ) : (
+                    <Animated.View
+                      style={[
+                        styles.stepActive,
+                        { transform: [{ rotate: spinRotate }] },
+                      ]}
+                    />
+                  )
                 ) : (
                   <View style={styles.stepPending} />
                 )}

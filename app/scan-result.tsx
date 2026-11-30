@@ -1014,7 +1014,7 @@ function CoinShareSheet({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={appTheme.settings.reduceMotion ? "none" : "slide"}
       statusBarTranslucent
       onRequestClose={onClose}
     >
