@@ -19,7 +19,12 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { clearDownloadItems, DownloadItem, getDownloadItems, removeDownloadItem } from "../lib/downloads";
+import {
+  clearDownloadItems,
+  DownloadItem,
+  getDownloadItems,
+  removeDownloadItem,
+} from "../lib/downloads";
 import { useAppTheme } from "../lib/theme";
 import { SERIF } from "./components/OnboardingShared";
 
@@ -39,7 +44,11 @@ function formatDate(timestamp: number): string {
 const DOWNLOAD_DIRECTORY_KEY = "coinscope:pdf-download-directory";
 
 function fileKind(item: DownloadItem): string {
-  if (item.mimeType === "application/pdf" || item.fileName.toLowerCase().endsWith(".pdf")) return "PDF";
+  if (
+    item.mimeType === "application/pdf" ||
+    item.fileName.toLowerCase().endsWith(".pdf")
+  )
+    return "PDF";
   if (item.fileName.toLowerCase().endsWith(".xlsx")) return "Excel";
   if (item.fileName.toLowerCase().endsWith(".csv")) return "CSV";
   return item.mimeType.split("/").pop()?.toUpperCase() || "FILE";
@@ -47,7 +56,7 @@ function fileKind(item: DownloadItem): string {
 
 export default function DownloadsScreen() {
   const router = useRouter();
-  const { palette, isDark, settings } = useAppTheme();
+  const { palette, isDark } = useAppTheme();
   const [items, setItems] = useState<DownloadItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeItem, setActiveItem] = useState<DownloadItem | null>(null);
@@ -68,15 +77,27 @@ export default function DownloadsScreen() {
     }, [refreshDownloads]),
   );
 
-  const reportItems = useMemo(() => items.filter((item) => item.category === "report"), [items]);
-  const exportItems = useMemo(() => items.filter((item) => item.category === "export"), [items]);
-  const storageBytes = useMemo(() => items.reduce((sum, item) => sum + item.sizeBytes, 0), [items]);
+  const reportItems = useMemo(
+    () => items.filter((item) => item.category === "report"),
+    [items],
+  );
+  const exportItems = useMemo(
+    () => items.filter((item) => item.category === "export"),
+    [items],
+  );
+  const storageBytes = useMemo(
+    () => items.reduce((sum, item) => sum + item.sizeBytes, 0),
+    [items],
+  );
 
   const shareItem = async (item: DownloadItem) => {
     try {
       const available = await Sharing.isAvailableAsync();
       if (!available) {
-        Alert.alert("Sharing unavailable", "This device cannot share files right now.");
+        Alert.alert(
+          "Sharing unavailable",
+          "This device cannot share files right now.",
+        );
         return;
       }
       await Sharing.shareAsync(item.uri, {
@@ -86,7 +107,10 @@ export default function DownloadsScreen() {
       });
     } catch (error) {
       console.warn("Could not open downloaded file:", error);
-      Alert.alert("Unable to open file", "The file may have been removed from this device.");
+      Alert.alert(
+        "Unable to open file",
+        "The file may have been removed from this device.",
+      );
     }
   };
 
@@ -110,7 +134,10 @@ export default function DownloadsScreen() {
     try {
       const info = await FileSystem.getInfoAsync(item.uri);
       if (!info.exists) {
-        Alert.alert("File not found", "This file is no longer available in the app's saved files.");
+        Alert.alert(
+          "File not found",
+          "This file is no longer available in the app's saved files.",
+        );
         return;
       }
 
@@ -139,7 +166,8 @@ export default function DownloadsScreen() {
     setIsSavingAgain(true);
     try {
       const info = await FileSystem.getInfoAsync(item.uri);
-      if (!info.exists) throw new Error("The saved file is no longer available.");
+      if (!info.exists)
+        throw new Error("The saved file is no longer available.");
 
       if (Platform.OS === "android") {
         const { StorageAccessFramework } = FileSystem;
@@ -148,7 +176,9 @@ export default function DownloadsScreen() {
         });
         const extensionMatch = /\.[^.]+$/.exec(item.fileName);
         const extension = extensionMatch?.[0] ?? "";
-        const stem = extension ? item.fileName.slice(0, -extension.length) : item.fileName;
+        const stem = extension
+          ? item.fileName.slice(0, -extension.length)
+          : item.fileName;
         const copyName = `${stem}-copy-${Date.now()}${extension}`;
 
         const writeCopy = async (directoryUri: string) => {
@@ -166,29 +196,45 @@ export default function DownloadsScreen() {
         if (directoryUri) {
           try {
             await writeCopy(directoryUri);
-            Alert.alert("Saved to phone", `${copyName} was saved again to your Downloads folder.`);
+            Alert.alert(
+              "Saved to phone",
+              `${copyName} was saved again to your Downloads folder.`,
+            );
             return;
           } catch (error) {
-            console.warn("Stored Downloads folder permission is unavailable:", error);
+            console.warn(
+              "Stored Downloads folder permission is unavailable:",
+              error,
+            );
             await AsyncStorage.removeItem(DOWNLOAD_DIRECTORY_KEY);
             directoryUri = null;
           }
         }
 
-        const downloadsRoot = StorageAccessFramework.getUriForDirectoryInRoot("Download");
-        const permission = await StorageAccessFramework.requestDirectoryPermissionsAsync(downloadsRoot);
+        const downloadsRoot =
+          StorageAccessFramework.getUriForDirectoryInRoot("Download");
+        const permission =
+          await StorageAccessFramework.requestDirectoryPermissionsAsync(
+            downloadsRoot,
+          );
         if (!permission.granted || !permission.directoryUri) return;
         directoryUri = permission.directoryUri;
         await AsyncStorage.setItem(DOWNLOAD_DIRECTORY_KEY, directoryUri);
         await writeCopy(directoryUri);
-        Alert.alert("Saved to phone", `${copyName} was saved to your selected folder.`);
+        Alert.alert(
+          "Saved to phone",
+          `${copyName} was saved to your selected folder.`,
+        );
         return;
       }
 
       // On iOS, the system document/share sheet provides Save to Files.
       const available = await Sharing.isAvailableAsync();
       if (!available) {
-        Alert.alert("Sharing unavailable", "This device cannot export files right now.");
+        Alert.alert(
+          "Sharing unavailable",
+          "This device cannot export files right now.",
+        );
         return;
       }
       await Sharing.shareAsync(item.uri, {
@@ -197,7 +243,10 @@ export default function DownloadsScreen() {
       });
     } catch (error) {
       console.warn("Could not save download again:", error);
-      Alert.alert("Unable to save file", "The file could not be saved again. Please try again.");
+      Alert.alert(
+        "Unable to save file",
+        "The file could not be saved again. Please try again.",
+      );
     } finally {
       setIsSavingAgain(false);
     }
@@ -249,13 +298,38 @@ export default function DownloadsScreen() {
           borderWidth: 1,
           borderColor: palette.border,
         },
-        headerTitle: { color: palette.text, fontFamily: SERIF, fontSize: 20, fontWeight: "700" },
+        headerTitle: {
+          color: palette.text,
+          fontFamily: SERIF,
+          fontSize: 20,
+          fontWeight: "700",
+        },
         scroll: { flex: 1 },
-        content: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 36, gap: 22 },
+        content: {
+          paddingHorizontal: 18,
+          paddingTop: 10,
+          paddingBottom: 36,
+          gap: 22,
+        },
         section: { gap: 8 },
-        sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 9 },
-        sectionTitle: { color: palette.text, fontFamily: SERIF, fontSize: 18, fontWeight: "700" },
-        sectionCount: { color: palette.muted, fontFamily: SERIF, fontSize: 15, fontWeight: "600" },
+        sectionHeader: {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingHorizontal: 9,
+        },
+        sectionTitle: {
+          color: palette.text,
+          fontFamily: SERIF,
+          fontSize: 18,
+          fontWeight: "700",
+        },
+        sectionCount: {
+          color: palette.muted,
+          fontFamily: SERIF,
+          fontSize: 15,
+          fontWeight: "600",
+        },
         fileCard: {
           minHeight: 69,
           backgroundColor: palette.surface,
@@ -276,11 +350,26 @@ export default function DownloadsScreen() {
           alignItems: "center",
           justifyContent: "center",
         },
-        fileBadgeLabel: { color: palette.accent, fontSize: 8, fontWeight: "700", marginTop: -2 },
+        fileBadgeLabel: {
+          color: palette.accent,
+          fontSize: 8,
+          fontWeight: "700",
+          marginTop: -2,
+        },
         fileText: { flex: 1, minWidth: 0, gap: 4 },
-        fileTitle: { color: palette.text, fontFamily: SERIF, fontSize: 15, fontWeight: "700" },
+        fileTitle: {
+          color: palette.text,
+          fontFamily: SERIF,
+          fontSize: 15,
+          fontWeight: "700",
+        },
         fileSubtitle: { color: palette.muted, fontFamily: SERIF, fontSize: 12 },
-        rowAction: { width: 28, height: 42, alignItems: "center", justifyContent: "center" },
+        rowAction: {
+          width: 28,
+          height: 42,
+          alignItems: "center",
+          justifyContent: "center",
+        },
         emptyCard: {
           minHeight: 90,
           borderRadius: 18,
@@ -292,8 +381,18 @@ export default function DownloadsScreen() {
           padding: 16,
           gap: 6,
         },
-        emptyTitle: { color: palette.text, fontFamily: SERIF, fontWeight: "700", fontSize: 16 },
-        emptySubtitle: { color: palette.muted, fontFamily: SERIF, fontSize: 13, textAlign: "center" },
+        emptyTitle: {
+          color: palette.text,
+          fontFamily: SERIF,
+          fontWeight: "700",
+          fontSize: 16,
+        },
+        emptySubtitle: {
+          color: palette.muted,
+          fontFamily: SERIF,
+          fontSize: 13,
+          textAlign: "center",
+        },
         storageCard: {
           marginTop: 8,
           minHeight: 86,
@@ -308,8 +407,18 @@ export default function DownloadsScreen() {
           justifyContent: "space-between",
           gap: 12,
         },
-        storageLabel: { color: palette.muted, fontFamily: SERIF, fontSize: 13, marginBottom: 5 },
-        storageValue: { color: palette.text, fontFamily: SERIF, fontSize: 16, fontWeight: "700" },
+        storageLabel: {
+          color: palette.muted,
+          fontFamily: SERIF,
+          fontSize: 13,
+          marginBottom: 5,
+        },
+        storageValue: {
+          color: palette.text,
+          fontFamily: SERIF,
+          fontSize: 16,
+          fontWeight: "700",
+        },
         clearButton: {
           borderWidth: 1.3,
           borderColor: palette.danger,
@@ -322,7 +431,12 @@ export default function DownloadsScreen() {
           gap: 7,
           opacity: items.length ? 1 : 0.5,
         },
-        clearText: { color: palette.danger, fontFamily: SERIF, fontSize: 14, fontWeight: "700" },
+        clearText: {
+          color: palette.danger,
+          fontFamily: SERIF,
+          fontSize: 14,
+          fontWeight: "700",
+        },
         modalRoot: { flex: 1, justifyContent: "flex-end" },
         modalBackdrop: {
           ...StyleSheet.absoluteFillObject,
@@ -362,10 +476,30 @@ export default function DownloadsScreen() {
           alignItems: "center",
           justifyContent: "center",
         },
-        sheetFileTitle: { color: palette.text, fontFamily: SERIF, fontSize: 15, fontWeight: "700", flex: 1 },
-        sheetFileSubtitle: { color: palette.muted, fontFamily: SERIF, fontSize: 12, marginTop: 4 },
-        sheetDivider: { height: 1, backgroundColor: palette.divider, marginBottom: 10 },
-        sheetOption: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 14 },
+        sheetFileTitle: {
+          color: palette.text,
+          fontFamily: SERIF,
+          fontSize: 15,
+          fontWeight: "700",
+          flex: 1,
+        },
+        sheetFileSubtitle: {
+          color: palette.muted,
+          fontFamily: SERIF,
+          fontSize: 12,
+          marginTop: 4,
+        },
+        sheetDivider: {
+          height: 1,
+          backgroundColor: palette.divider,
+          marginBottom: 10,
+        },
+        sheetOption: {
+          minHeight: 58,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 14,
+        },
         sheetOptionIcon: {
           width: 46,
           height: 46,
@@ -374,8 +508,18 @@ export default function DownloadsScreen() {
           alignItems: "center",
           justifyContent: "center",
         },
-        sheetOptionText: { color: palette.text, fontFamily: SERIF, fontSize: 16, fontWeight: "700" },
-        sheetDangerText: { color: palette.danger, fontFamily: SERIF, fontSize: 16, fontWeight: "700" },
+        sheetOptionText: {
+          color: palette.text,
+          fontFamily: SERIF,
+          fontSize: 16,
+          fontWeight: "700",
+        },
+        sheetDangerText: {
+          color: palette.danger,
+          fontFamily: SERIF,
+          fontSize: 16,
+          fontWeight: "700",
+        },
       }),
     [isDark, items.length, palette],
   );
@@ -398,9 +542,12 @@ export default function DownloadsScreen() {
           activeOpacity={0.75}
           onPress={() => void shareItem(item)}
         >
-          <Text style={styles.fileTitle} numberOfLines={1}>{item.title}</Text>
+          <Text style={styles.fileTitle} numberOfLines={1}>
+            {item.title}
+          </Text>
           <Text style={styles.fileSubtitle} numberOfLines={1}>
-            {kind} · {formatBytes(item.sizeBytes)} · {formatDate(item.createdAt)}
+            {kind} · {formatBytes(item.sizeBytes)} ·{" "}
+            {formatDate(item.createdAt)}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -409,7 +556,11 @@ export default function DownloadsScreen() {
           hitSlop={8}
           accessibilityLabel={`Share ${item.title}`}
         >
-          <Ionicons name="share-social-outline" size={19} color={palette.muted} />
+          <Ionicons
+            name="share-social-outline"
+            size={19}
+            color={palette.muted}
+          />
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.rowAction}
@@ -468,8 +619,14 @@ export default function DownloadsScreen() {
 
         {!items.length && (
           <View style={styles.emptyCard}>
-            <Ionicons name="download-outline" size={25} color={palette.accent} />
-            <Text style={styles.emptyTitle}>{isLoading ? "Loading downloads" : "No downloads yet"}</Text>
+            <Ionicons
+              name="download-outline"
+              size={25}
+              color={palette.accent}
+            />
+            <Text style={styles.emptyTitle}>
+              {isLoading ? "Loading downloads" : "No downloads yet"}
+            </Text>
             <Text style={styles.emptySubtitle}>
               Coin reports and collection exports you save will appear here.
             </Text>
@@ -480,7 +637,8 @@ export default function DownloadsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.storageLabel}>Downloads listed</Text>
             <Text style={styles.storageValue}>
-              {items.length} {items.length === 1 ? "file" : "files"} · {formatBytes(storageBytes)}
+              {items.length} {items.length === 1 ? "file" : "files"} ·{" "}
+              {formatBytes(storageBytes)}
             </Text>
           </View>
           <TouchableOpacity
@@ -498,7 +656,7 @@ export default function DownloadsScreen() {
       <Modal
         visible={!!activeItem}
         transparent
-        animationType={settings.reduceMotion ? "none" : "slide"}
+        animationType="slide"
         statusBarTranslucent
         onRequestClose={() => setActiveItem(null)}
       >
@@ -513,13 +671,22 @@ export default function DownloadsScreen() {
               <View style={styles.sheetHandle} />
               <View style={styles.sheetFileHeader}>
                 <View style={styles.sheetFileBadge}>
-                  <Ionicons name="document-outline" size={24} color={palette.accent} />
-                  <Text style={styles.fileBadgeLabel}>{fileKind(activeItem)}</Text>
+                  <Ionicons
+                    name="document-outline"
+                    size={24}
+                    color={palette.accent}
+                  />
+                  <Text style={styles.fileBadgeLabel}>
+                    {fileKind(activeItem)}
+                  </Text>
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.sheetFileTitle} numberOfLines={1}>{activeItem.fileName}</Text>
+                  <Text style={styles.sheetFileTitle} numberOfLines={1}>
+                    {activeItem.fileName}
+                  </Text>
                   <Text style={styles.sheetFileSubtitle} numberOfLines={1}>
-                    {fileKind(activeItem)} · {formatBytes(activeItem.sizeBytes)} · {formatDate(activeItem.createdAt)}
+                    {fileKind(activeItem)} · {formatBytes(activeItem.sizeBytes)}{" "}
+                    · {formatDate(activeItem.createdAt)}
                   </Text>
                 </View>
               </View>
@@ -531,20 +698,13 @@ export default function DownloadsScreen() {
                 onPress={() => void previewItem(activeItem)}
               >
                 <View style={styles.sheetOptionIcon}>
-                  <Ionicons name="eye-outline" size={22} color={palette.accent} />
+                  <Ionicons
+                    name="eye-outline"
+                    size={22}
+                    color={palette.accent}
+                  />
                 </View>
                 <Text style={styles.sheetOptionText}>Preview file</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.sheetOption}
-                activeOpacity={0.75}
-                onPress={() => { const item = activeItem; setActiveItem(null); void shareItem(item); }}
-              >
-                <View style={styles.sheetOptionIcon}>
-                  <Ionicons name="share-social-outline" size={22} color={palette.accent} />
-                </View>
-                <Text style={styles.sheetOptionText}>Share</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -554,9 +714,15 @@ export default function DownloadsScreen() {
                 onPress={() => void saveAgainToPhone(activeItem)}
               >
                 <View style={styles.sheetOptionIcon}>
-                  <Ionicons name="download-outline" size={22} color={palette.accent} />
+                  <Ionicons
+                    name="download-outline"
+                    size={22}
+                    color={palette.accent}
+                  />
                 </View>
-                <Text style={styles.sheetOptionText}>{isSavingAgain ? "Saving…" : "Save again to phone"}</Text>
+                <Text style={styles.sheetOptionText}>
+                  {isSavingAgain ? "Saving…" : "Save again to phone"}
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -565,9 +731,15 @@ export default function DownloadsScreen() {
                 onPress={() => void removeItemFromList(activeItem)}
               >
                 <View style={styles.sheetOptionIcon}>
-                  <Ionicons name="trash-outline" size={22} color={palette.danger} />
+                  <Ionicons
+                    name="trash-outline"
+                    size={22}
+                    color={palette.danger}
+                  />
                 </View>
-                <Text style={styles.sheetDangerText}>Remove from Downloads</Text>
+                <Text style={styles.sheetDangerText}>
+                  Remove from Downloads
+                </Text>
               </TouchableOpacity>
             </View>
           )}
