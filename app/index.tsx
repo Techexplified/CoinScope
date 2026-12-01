@@ -462,10 +462,8 @@ export default function Index() {
           router.push("/appearance");
         }}
         onPressHelp={() => {
-          Alert.alert(
-            "CoinScope Help",
-            "For support, feedback, or coin grading inquiries, please reach out to us at support@coinscope.app",
-          );
+          setProfileMenuVisible(false);
+          router.push("/help-feedback");
         }}
       />
     </SafeAreaView>
