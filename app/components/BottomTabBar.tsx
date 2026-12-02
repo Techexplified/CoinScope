@@ -1,4 +1,4 @@
-import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../../lib/theme";
+import { useAppTheme } from "../../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -13,7 +13,7 @@ interface BottomTabBarProps {
 }
 
 export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps) {
-  useAppTheme();
+  const { palette } = useAppTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -36,6 +36,8 @@ export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps)
       style={[
         styles.tabBar,
         {
+          backgroundColor: palette.surface,
+          borderTopColor: palette.divider,
           paddingBottom: Math.max(insets.bottom, 12),
         },
       ]}
@@ -49,12 +51,12 @@ export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps)
         <Ionicons
           name={active === "home" ? "home" : "home-outline"}
           size={22}
-          color={active === "home" ? themeColor("#986138", "color") : themeColor("#8A8276", "color")}
+          color={active === "home" ? palette.accent : palette.muted}
         />
         <Text
           style={[
             styles.tabLabel,
-            active === "home" && styles.tabLabelActive,
+            { color: active === "home" ? palette.accent : palette.muted },
           ]}
         >
           Home
@@ -67,10 +69,10 @@ export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps)
         activeOpacity={0.85}
         onPress={() => handleTabPress("scan")}
       >
-        <View style={styles.centerButtonOuter}>
-          <Ionicons name="camera-outline" size={22} color={themeColor("#22201C", "color")} />
+        <View style={[styles.centerButtonOuter, { backgroundColor: palette.accent, borderColor: palette.surface }]}>
+          <Ionicons name="camera-outline" size={22} color={palette.background} />
         </View>
-        <Text style={styles.centerLabel}>Scan</Text>
+        <Text style={[styles.centerLabel, { color: palette.accent }]}>Scan</Text>
       </TouchableOpacity>
 
       {/* Collection Tab */}
@@ -82,12 +84,12 @@ export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps)
         <Ionicons
           name={active === "collection" ? "layers" : "layers-outline"}
           size={22}
-          color={active === "collection" ? themeColor("#986138", "color") : themeColor("#8A8276", "color")}
+          color={active === "collection" ? palette.accent : palette.muted}
         />
         <Text
           style={[
             styles.tabLabel,
-            active === "collection" && styles.tabLabelActive,
+            { color: active === "collection" ? palette.accent : palette.muted },
           ]}
         >
           Collection
@@ -97,14 +99,14 @@ export default function BottomTabBar({ active, onScanPress }: BottomTabBarProps)
   );
 }
 
-const styles = createAdaptiveStyles(StyleSheet.create({
+const styles = StyleSheet.create({
   tabBar: {
     flexDirection: "row",
     justifyContent: "space-around",
     alignItems: "flex-end",
-    backgroundColor: "#F4EFEB",
+    backgroundColor: "transparent",
     borderTopWidth: 1,
-    borderTopColor: "#E6DFD3",
+    borderTopColor: "transparent",
     paddingTop: 8,
   },
   tabItem: {
@@ -115,12 +117,12 @@ const styles = createAdaptiveStyles(StyleSheet.create({
   },
   tabLabel: {
     fontSize: 10.5,
-    color: "#8A8276",
+    color: "#756D63",
     fontWeight: "500",
     marginTop: 3,
   },
   tabLabelActive: {
-    color: "#986138",
+    color: "#936039",
     fontWeight: "700",
   },
   centerTabItem: {
@@ -133,11 +135,11 @@ const styles = createAdaptiveStyles(StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: "#A87A4F",
+    backgroundColor: "#936039",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3.5,
-    borderColor: "#F4EFEB",
+    borderColor: "#F1ECE4",
     ...Platform.select({
       ios: {
         shadowColor: "#3B2410",
@@ -153,8 +155,8 @@ const styles = createAdaptiveStyles(StyleSheet.create({
   },
   centerLabel: {
     fontSize: 10.5,
-    color: "#986138",
+    color: "#936039",
     fontWeight: "600",
     marginTop: 2,
   },
-}));
+});

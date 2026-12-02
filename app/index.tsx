@@ -1,4 +1,4 @@
-import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
+import { useAppTheme, createAdaptiveStyles } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
@@ -24,9 +24,7 @@ import {
 } from "../lib/scanHistory";
 import { getCollection } from "../lib/collection";
 import { getProfile, UserProfile } from "../lib/profile";
-import { getAppearanceSettings } from "../lib/appearance";
 import { getDownloadItems } from "../lib/downloads";
-import type { AppearanceTheme } from "../lib/appearance";
 import { SERIF, StarCoin } from "./components/OnboardingShared";
 import BottomTabBar from "./components/BottomTabBar";
 import HomeBannerAd from "./components/HomeBannerAd";
@@ -73,13 +71,13 @@ function formatRecentPriceRange(
 
 export default function Index() {
   const appTheme = useAppTheme();
+  const palette = appTheme.palette;
   const router = useRouter();
   const [fullHistory, setFullHistory] = useState<ScanRecord[]>([]);
   const [collection, setCollection] = useState<ScanRecord[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [profileMenuVisible, setProfileMenuVisible] = useState(false);
-  const [appearanceTheme, setAppearanceTheme] = useState<AppearanceTheme>("light");
   const [downloadsCount, setDownloadsCount] = useState(0);
 
   const recentScans = fullHistory.slice(0, 6);
@@ -88,13 +86,12 @@ export default function Index() {
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
-      Promise.all([getScanHistory(), getCollection(), getProfile(), getAppearanceSettings(), getDownloadItems()])
-        .then(([history, coll, prof, appearance, downloads]) => {
+      Promise.all([getScanHistory(), getCollection(), getProfile(), getDownloadItems()])
+        .then(([history, coll, prof, downloads]) => {
           if (isActive) {
             setFullHistory(history);
             setCollection(coll);
             setProfile(prof);
-            setAppearanceTheme(appearance.theme);
             setDownloadsCount(downloads.length);
             setHistoryLoaded(true);
           }
@@ -193,7 +190,7 @@ export default function Index() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]} edges={["top"]}>
       <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       {/* Main scrollable body */}
@@ -207,16 +204,16 @@ export default function Index() {
           <View style={styles.greetingWrap}>
             {hasName ? (
               <>
-                <Text style={styles.greetingSub}>{getGreeting()},</Text>
-                <Text style={styles.greetingName}>{firstName}</Text>
+                <Text style={[styles.greetingSub, { color: palette.muted }]}>{getGreeting()},</Text>
+                <Text style={[styles.greetingName, { color: palette.text }]}>{firstName}</Text>
               </>
             ) : (
-              <Text style={styles.greetingNameOnly}>Good morning</Text>
+              <Text style={[styles.greetingNameOnly, { color: palette.text }]}>Good morning</Text>
             )}
           </View>
 
           <TouchableOpacity
-            style={styles.avatarButton}
+            style={[styles.avatarButton, { backgroundColor: palette.surface, borderColor: palette.accent }]}
             activeOpacity={0.8}
             onPress={() => setProfileMenuVisible(true)}
           >
@@ -226,38 +223,38 @@ export default function Index() {
                 style={styles.avatarPhoto}
               />
             ) : hasName ? (
-              <Text style={styles.avatarLetter}>
+              <Text style={[styles.avatarLetter, { color: palette.accent }]}>
                 {firstName.charAt(0).toUpperCase()}
               </Text>
             ) : (
-              <Ionicons name="person" size={20} color={themeColor("#8E5E34", "color")} />
+              <Ionicons name="person" size={20} color={palette.accent} />
             )}
             <View style={styles.avatarBadge}>
-              <Ionicons name="ellipsis-vertical" size={9} color={themeColor("#FFFFFF", "color")} />
+              <Ionicons name="ellipsis-vertical" size={9} color="#FFFFFF" />
             </View>
           </TouchableOpacity>
         </View>
 
         {/* Hero Card: "Identify any coin" */}
-        <View style={styles.heroCard}>
+        <View style={[styles.heroCard, { backgroundColor: palette.tile, borderColor: palette.border }]}>
           <View style={styles.heroLeft}>
-            <Text style={styles.heroTitle}>Identify any coin</Text>
-            <Text style={styles.heroSubtitle}>
+            <Text style={[styles.heroTitle, { color: palette.text }]}>Identify any coin</Text>
+            <Text style={[styles.heroSubtitle, { color: palette.muted }]} >
               Scan front & back for{"\n"}the most accurate match
             </Text>
 
             <TouchableOpacity
-              style={styles.startScanButton}
+              style={[styles.startScanButton, { backgroundColor: palette.accent }]}
               activeOpacity={0.85}
               onPress={handleScanPress}
             >
               <Ionicons
                 name="camera"
                 size={17}
-                color={themeColor("#22201C", "color")}
+                color={palette.background}
                 style={styles.startScanIcon}
               />
-              <Text style={styles.startScanText}>Start scan</Text>
+              <Text style={[styles.startScanText, { color: palette.background }]}>Start scan</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -268,10 +265,10 @@ export default function Index() {
               <Ionicons
                 name="sync"
                 size={13}
-                color={themeColor("#6F685E", "color")}
+                color={palette.muted}
                 style={styles.heroFooterIcon}
               />
-              <Text style={styles.heroFooterText}>
+              <Text style={[styles.heroFooterText, { color: palette.muted }]} >
                 Back side optional · Gallery inside
               </Text>
             </TouchableOpacity>
@@ -279,10 +276,10 @@ export default function Index() {
 
           <View style={styles.heroRight}>
             <View style={styles.viewfinderBox}>
-              <View style={[styles.cornerBracket, styles.bracketTL]} />
-              <View style={[styles.cornerBracket, styles.bracketTR]} />
-              <View style={[styles.cornerBracket, styles.bracketBL]} />
-              <View style={[styles.cornerBracket, styles.bracketBR]} />
+              <View style={[styles.cornerBracket, { borderColor: palette.muted }, styles.bracketTL]} />
+              <View style={[styles.cornerBracket, { borderColor: palette.muted }, styles.bracketTR]} />
+              <View style={[styles.cornerBracket, { borderColor: palette.muted }, styles.bracketBL]} />
+              <View style={[styles.cornerBracket, { borderColor: palette.muted }, styles.bracketBR]} />
               <StarCoin size={74} tone="bronze" year="1985" />
             </View>
           </View>
@@ -290,59 +287,59 @@ export default function Index() {
 
         {/* Your collection section */}
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Your collection</Text>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>Your collection</Text>
         </View>
 
         <View style={styles.statsRow}>
           {/* Coins Count */}
           <TouchableOpacity
-            style={styles.statCard}
+            style={[styles.statCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
             activeOpacity={0.8}
             onPress={() => router.push("/collection")}
           >
-            <Text style={styles.statNumber}>{collection.length}</Text>
-            <Text style={styles.statLabel}>Coins</Text>
+            <Text style={[styles.statNumber, { color: palette.text }]} >{collection.length}</Text>
+            <Text style={[styles.statLabel, { color: palette.muted }]} >Coins</Text>
           </TouchableOpacity>
 
           {/* Estimated Value */}
           <TouchableOpacity
-            style={styles.statCard}
+            style={[styles.statCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
             activeOpacity={0.8}
             onPress={() => router.push("/collection")}
           >
-            <Text style={[styles.statNumber, styles.statNumberBrown]}>
+            <Text style={[styles.statNumber, styles.statNumberBrown, { color: palette.accent }]} >
               {collection.length === 0
                 ? "0"
                 : formatCompactNumber(collectionAvgValue, "₹")}
             </Text>
-            <Text style={styles.statLabel}>Est. value</Text>
+            <Text style={[styles.statLabel, { color: palette.muted }]} >Est. value</Text>
           </TouchableOpacity>
 
           {/* Countries Count */}
           <TouchableOpacity
-            style={styles.statCard}
+            style={[styles.statCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
             activeOpacity={0.8}
             onPress={() => router.push("/collection")}
           >
-            <Text style={styles.statNumber}>{uniqueCountriesCount}</Text>
-            <Text style={styles.statLabel}>Countries</Text>
+            <Text style={[styles.statNumber, { color: palette.text }]} >{uniqueCountriesCount}</Text>
+            <Text style={[styles.statLabel, { color: palette.muted }]} >Countries</Text>
           </TouchableOpacity>
         </View>
 
         {/* Recent Scans section */}
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Recent scans</Text>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>Recent scans</Text>
           {fullHistory.length > 6 && (
             <TouchableOpacity onPress={() => router.push("/recent-scans")}>
-              <Text style={styles.viewAllText}>View all</Text>
+              <Text style={[styles.viewAllText, { color: palette.accent }]}>View all</Text>
             </TouchableOpacity>
           )}
         </View>
 
         {recentScans.length === 0 ? (
-          <View style={styles.emptyRecentCard}>
-            <Text style={styles.emptyRecentZero}>0</Text>
-            <Text style={styles.emptyRecentText}>
+          <View style={[styles.emptyRecentCard, { backgroundColor: palette.surface, borderColor: palette.border }]} >
+            <Text style={[styles.emptyRecentZero, { color: palette.text }]} >0</Text>
+            <Text style={[styles.emptyRecentText, { color: palette.muted }]} >
               {historyLoaded ? "No scans yet" : "Loading your scans…"}
             </Text>
           </View>
@@ -351,7 +348,7 @@ export default function Index() {
             {recentScans.map((record) => (
               <TouchableOpacity
                 key={record.id}
-                style={styles.recentCard}
+                style={[styles.recentCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
                 activeOpacity={0.8}
                 onPress={() =>
                   router.push({
@@ -377,17 +374,17 @@ export default function Index() {
                 )}
 
                 <View style={styles.recentCardInfo}>
-                  <Text style={styles.recentCardName} numberOfLines={1}>
+                  <Text style={[styles.recentCardName, { color: palette.text }]} numberOfLines={1}>
                     {record.analysis.name || "Unknown Coin"}
                   </Text>
                   <View style={styles.recentMetaRow}>
-                    <Text style={styles.recentCardSubtitle} numberOfLines={1}>
+                    <Text style={[styles.recentCardSubtitle, { color: palette.muted }]} numberOfLines={1}>
                       {record.analysis.country || "Coin"}
                       {record.analysis.year ? ` · ${record.analysis.year}` : ""}
                     </Text>
                     {record.analysis.rarity ? (
-                      <View style={styles.sidesBadge}>
-                        <Text style={styles.sidesBadgeText}>
+                      <View style={[styles.sidesBadge, { backgroundColor: palette.tile }]} >
+                        <Text style={[styles.sidesBadgeText, { color: palette.accent }]} >
                           {record.analysis.rarity === "Common"
                             ? "2 sides"
                             : record.analysis.rarity}
@@ -398,7 +395,7 @@ export default function Index() {
                 </View>
 
                 <View style={styles.recentPriceWrap}>
-                  <Text style={styles.recentCardPrice} numberOfLines={1}>
+                  <Text style={[styles.recentCardPrice, { color: palette.accent }]} numberOfLines={1}>
                     {formatRecentPriceRange(
                       record.analysis.currencySymbol || "₹",
                       record.analysis.estimatedValueLow,
@@ -422,6 +419,7 @@ export default function Index() {
 
       {/* Profile menu bottom sheet */}
       <ProfileMenuSheet
+        key={appTheme.mode}
         visible={profileMenuVisible}
         onClose={() => setProfileMenuVisible(false)}
         profile={profile}
@@ -434,7 +432,7 @@ export default function Index() {
           setProfileMenuVisible(false);
           router.push("/downloads");
         }}
-        appearanceTheme={appearanceTheme}
+        appearanceTheme={appTheme.settings.theme}
         onPressAppearance={() => {
           setProfileMenuVisible(false);
           router.push("/appearance");
