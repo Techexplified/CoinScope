@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CoinAnalysis } from "./openrouter";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 
 const STORAGE_KEY = "coinscope:scan_history";
 const MAX_HISTORY_ITEMS = 50;
@@ -11,6 +11,10 @@ export type ScanRecord = {
   imageUri: string;
   analysis: CoinAnalysis;
   scannedAt: number; // epoch ms
+  /** Optional images included by newer export/import backups. */
+  imageMimeType?: string;
+  backImageUri?: string;
+  backImageMimeType?: string;
 };
 
 function makeId() {
@@ -39,12 +43,18 @@ export async function getScanRecordById(
 export async function saveScanRecord(input: {
   imageUri: string;
   analysis: CoinAnalysis;
+  imageMimeType?: string;
+  backImageUri?: string | null;
+  backImageMimeType?: string | null;
 }): Promise<ScanRecord> {
   const record: ScanRecord = {
     id: makeId(),
     imageUri: input.imageUri,
     analysis: input.analysis,
     scannedAt: Date.now(),
+    imageMimeType: input.imageMimeType ?? "image/jpeg",
+    backImageUri: input.backImageUri ?? undefined,
+    backImageMimeType: input.backImageMimeType ?? undefined,
   };
 
   const existing = await getScanHistory();
@@ -55,9 +65,7 @@ export async function saveScanRecord(input: {
   // Keep a lifetime counter separately because the visible scan history is capped.
   const storedTotal = await AsyncStorage.getItem(TOTAL_SCAN_COUNT_KEY);
   const parsedTotal = storedTotal ? Number.parseInt(storedTotal, 10) : NaN;
-  const total = Number.isFinite(parsedTotal)
-    ? Math.max(parsedTotal, existing.length)
-    : existing.length;
+  const total = Number.isFinite(parsedTotal) ? Math.max(parsedTotal, existing.length) : existing.length;
   await AsyncStorage.setItem(TOTAL_SCAN_COUNT_KEY, String(total + 1));
   return record;
 }
@@ -67,13 +75,12 @@ export async function deleteScanRecord(id: string): Promise<void> {
 
   const record = existing.find((r) => r.id === id);
 
-  if (record?.imageUri) {
+  // Newer records may contain both front and back photographs.
+  for (const imageUri of [record?.imageUri, record?.backImageUri]) {
+    if (!imageUri) continue;
     try {
-      const info = await FileSystem.getInfoAsync(record.imageUri);
-
-      if (info.exists) {
-        await FileSystem.deleteAsync(record.imageUri);
-      }
+      const info = await FileSystem.getInfoAsync(imageUri);
+      if (info.exists) await FileSystem.deleteAsync(imageUri);
     } catch {}
   }
 
@@ -85,6 +92,7 @@ export async function deleteScanRecord(id: string): Promise<void> {
 export async function clearScanHistory(): Promise<void> {
   await AsyncStorage.removeItem(STORAGE_KEY);
 }
+
 
 /** Returns the lifetime number of successful coin scans. Older installs are
  * initialized from the scan records that are still available locally. */

@@ -50,3 +50,9 @@ export async function toggleFavorite(id: string): Promise<boolean> {
   );
   return !isCurrentlyFavorite;
 }
+
+
+/** Replace the saved favorite IDs after importing a collection backup. */
+export async function setFavoriteIds(ids: string[]): Promise<void> {
+  await writeIds([...new Set(ids)]);
+}

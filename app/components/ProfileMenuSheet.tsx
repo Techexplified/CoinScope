@@ -27,6 +27,7 @@ interface ProfileMenuSheetProps {
   onPressDownloads?: () => void;
   onPressAppearance?: () => void;
   onPressHelp?: () => void;
+  onPressExportImport?: () => void;
 }
 
 export default function ProfileMenuSheet({
@@ -39,8 +40,9 @@ export default function ProfileMenuSheet({
   onPressDownloads,
   onPressAppearance,
   onPressHelp,
+  onPressExportImport,
 }: ProfileMenuSheetProps) {
-  const { settings } = useAppTheme();
+  useAppTheme();
   const insets = useSafeAreaInsets();
 
   const rawName = profile?.fullName?.trim() || "";
@@ -52,7 +54,7 @@ export default function ProfileMenuSheet({
     <Modal
       visible={visible}
       transparent
-      animationType={settings.reduceMotion ? "none" : "slide"}
+      animationType="slide"
       onRequestClose={onClose}
     >
       <Pressable style={styles.backdrop} onPress={onClose}>
@@ -183,6 +185,25 @@ export default function ProfileMenuSheet({
               </View>
               <View style={styles.menuItemTextWrap}>
                 <Text style={styles.menuItemTitle}>Help & feedback</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={17} color={themeColor("#9C9488", "color")} />
+            </TouchableOpacity>
+
+            {/* 5. Export & import */}
+            <TouchableOpacity
+              style={styles.menuItem}
+              activeOpacity={0.7}
+              onPress={onPressExportImport}
+            >
+              <View style={styles.iconCircle}>
+                <Ionicons
+                  name="swap-vertical-outline"
+                  size={20}
+                  color={themeColor("#3B2B1E", "color")}
+                />
+              </View>
+              <View style={styles.menuItemTextWrap}>
+                <Text style={styles.menuItemTitle}>Export & Import</Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color={themeColor("#9C9488", "color")} />
             </TouchableOpacity>

@@ -1,4 +1,4 @@
-import { AppThemeProvider, useAppTheme } from "../lib/theme";
+import { AppThemeProvider } from "../lib/theme";
 import { Stack, useNavigationContainerRef, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef } from "react";
@@ -7,9 +7,7 @@ import { useEffect, useRef } from "react";
 // so the home screen never flashes before the splash / onboarding flow.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-function RootNavigator() {
-  const { settings } = useAppTheme();
-  const reduceMotion = settings.reduceMotion;
+export default function RootLayout() {
   const router = useRouter();
   const navigationRef = useNavigationContainerRef();
   const hasBooted = useRef(false);
@@ -44,10 +42,10 @@ function RootNavigator() {
   }, [navigationRef, router]);
 
   return (
+    <AppThemeProvider>
       <Stack
         screenOptions={{
           headerShown: false,
-          animation: reduceMotion ? "none" : "default",
         }}
       >
         {/* No animation: a fade here would briefly reveal the home screen. */}
@@ -57,21 +55,17 @@ function RootNavigator() {
         />
         <Stack.Screen
           name="onboarding-scan"
-          options={{ animation: reduceMotion ? "none" : "fade", gestureEnabled: false }}
+          options={{ animation: "fade", gestureEnabled: false }}
         />
-        <Stack.Screen name="onboarding-collection" options={{ animation: reduceMotion ? "none" : "default" }} />
+        <Stack.Screen name="onboarding-collection" />
+        <Stack.Screen name="export-import" options={{ gestureEnabled: true }} />
+        <Stack.Screen name="export-import-complete" options={{ gestureEnabled: true }} />
+        <Stack.Screen name="export-file-preview" options={{ gestureEnabled: true }} />
         <Stack.Screen
           name="scan"
-          options={{ animation: reduceMotion ? "none" : "slide_from_bottom", gestureEnabled: false }}
+          options={{ animation: "slide_from_bottom", gestureEnabled: false }}
         />
       </Stack>
-  );
-}
-
-export default function RootLayout() {
-  return (
-    <AppThemeProvider>
-      <RootNavigator />
     </AppThemeProvider>
   );
 }

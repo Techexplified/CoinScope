@@ -9,7 +9,7 @@ export async function saveImagePermanently(sourceUri: string): Promise<string> {
   }
 
   // Create destination file
-  const destination = new File(imagesDir, `${Date.now()}.jpg`);
+  const destination = new File(imagesDir, `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`);
 
   // Copy the picked image to permanent storage
   const source = new File(sourceUri);

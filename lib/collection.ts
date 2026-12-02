@@ -38,3 +38,9 @@ export const removeFromCollection = async (id: string) => {
     console.error("Failed to remove from collection", error);
   }
 };
+
+
+/** Persist a complete collection snapshot, used by the import/restore flow. */
+export const saveCollectionRecords = async (records: ScanRecord[]): Promise<void> => {
+  await AsyncStorage.setItem(COLLECTION_KEY, JSON.stringify(records));
+};

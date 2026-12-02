@@ -161,10 +161,16 @@ export default function ScanResult() {
 
         try {
           const permanentImage = await saveImagePermanently(img.uri);
+          const permanentBackImage = img.backUri
+            ? await saveImagePermanently(img.backUri)
+            : null;
 
           const saved = await saveScanRecord({
             imageUri: permanentImage,
             analysis,
+            imageMimeType: img.mimeType,
+            backImageUri: permanentBackImage,
+            backImageMimeType: img.backMimeType ?? undefined,
           });
           const recordToUse = saved || {
             id: Date.now().toString(),
@@ -189,8 +195,13 @@ export default function ScanResult() {
 
   useEffect(() => {
     if (recordId) {
-      getScanRecordById(recordId)
-        .then(async (record) => {
+      Promise.resolve()
+        .then(async () => {
+          // The collection is authoritative for saved coins (including records
+          // replaced by an import). Recent scans remain a fallback for unsaved coins.
+          const record = (await getCollection()).find((item) => item.id === recordId)
+            ?? (await getScanRecordById(recordId))
+            ?? null;
           if (!record) {
             setState({
               phase: "error",
@@ -200,9 +211,12 @@ export default function ScanResult() {
             return;
           }
           setImage({
-            uri: record.imageUri,
+            uri: record.imageUri || "",
             base64: null,
-            mimeType: "image/jpeg",
+            mimeType: record.imageMimeType ?? "image/jpeg",
+            backUri: record.backImageUri || null,
+            backBase64: null,
+            backMimeType: record.backImageMimeType ?? "image/jpeg",
           });
           setSelectedStars(CONDITION_STARS[record.analysis.condition] ?? 3);
           setCurrentRecord(record);
@@ -1014,7 +1028,7 @@ function CoinShareSheet({
     <Modal
       visible={visible}
       transparent
-      animationType={appTheme.settings.reduceMotion ? "none" : "slide"}
+      animationType="slide"
       statusBarTranslucent
       onRequestClose={onClose}
     >

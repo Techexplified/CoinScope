@@ -1,8 +1,4 @@
-import {
-  useAppTheme,
-  createAdaptiveStyles,
-  resolveThemeColor as themeColor,
-} from "../lib/theme";
+import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
@@ -83,8 +79,7 @@ export default function Index() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [profileMenuVisible, setProfileMenuVisible] = useState(false);
-  const [appearanceTheme, setAppearanceTheme] =
-    useState<AppearanceTheme>("light");
+  const [appearanceTheme, setAppearanceTheme] = useState<AppearanceTheme>("light");
   const [downloadsCount, setDownloadsCount] = useState(0);
 
   const recentScans = fullHistory.slice(0, 6);
@@ -93,13 +88,7 @@ export default function Index() {
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
-      Promise.all([
-        getScanHistory(),
-        getCollection(),
-        getProfile(),
-        getAppearanceSettings(),
-        getDownloadItems(),
-      ])
+      Promise.all([getScanHistory(), getCollection(), getProfile(), getAppearanceSettings(), getDownloadItems()])
         .then(([history, coll, prof, appearance, downloads]) => {
           if (isActive) {
             setFullHistory(history);
@@ -205,10 +194,7 @@ export default function Index() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar
-        barStyle={appTheme.isDark ? "light-content" : "dark-content"}
-        backgroundColor={appTheme.palette.background}
-      />
+      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
 
       {/* Main scrollable body */}
       <ScrollView
@@ -244,18 +230,10 @@ export default function Index() {
                 {firstName.charAt(0).toUpperCase()}
               </Text>
             ) : (
-              <Ionicons
-                name="person"
-                size={20}
-                color={themeColor("#8E5E34", "color")}
-              />
+              <Ionicons name="person" size={20} color={themeColor("#8E5E34", "color")} />
             )}
             <View style={styles.avatarBadge}>
-              <Ionicons
-                name="ellipsis-vertical"
-                size={9}
-                color={themeColor("#FFFFFF", "color")}
-              />
+              <Ionicons name="ellipsis-vertical" size={9} color={themeColor("#FFFFFF", "color")} />
             </View>
           </TouchableOpacity>
         </View>
@@ -465,6 +443,10 @@ export default function Index() {
           setProfileMenuVisible(false);
           router.push("/help-feedback");
         }}
+        onPressExportImport={() => {
+          setProfileMenuVisible(false);
+          router.push("/export-import");
+        }}
       />
     </SafeAreaView>
   );
@@ -472,364 +454,362 @@ export default function Index() {
 
 // ---------- Styles ----------
 
-const styles = createAdaptiveStyles(
-  StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: "#F4EFEB",
-    },
-    scroll: {
-      flex: 1,
-    },
-    scrollContent: {
-      paddingHorizontal: 20,
-      paddingTop: 10,
-      paddingBottom: 16,
-    },
+const styles = createAdaptiveStyles(StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#F4EFEB",
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 16,
+  },
 
-    // Header
-    headerRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: 16,
-      paddingTop: 4,
-    },
-    greetingWrap: {
-      flex: 1,
-    },
-    greetingSub: {
-      fontFamily: SERIF,
-      fontSize: 14,
-      color: "#7D756B",
-      marginBottom: 2,
-    },
-    greetingName: {
-      fontFamily: SERIF,
-      fontSize: 26,
-      fontWeight: "700",
-      color: "#22201C",
-      letterSpacing: 0.2,
-    },
-    greetingNameOnly: {
-      fontFamily: SERIF,
-      fontSize: 24,
-      fontWeight: "700",
-      color: "#22201C",
-    },
-    avatarButton: {
-      width: 46,
-      height: 46,
-      borderRadius: 23,
-      backgroundColor: "#FAF7F2",
-      borderWidth: 1.5,
-      borderColor: "#B0865E",
-      alignItems: "center",
-      justifyContent: "center",
-      position: "relative",
-    },
-    avatarPhoto: {
-      width: "100%",
-      height: "100%",
-      borderRadius: 23,
-    },
-    avatarLetter: {
-      fontFamily: SERIF,
-      fontSize: 20,
-      fontWeight: "700",
-      color: "#8E5E34",
-    },
-    avatarBadge: {
-      position: "absolute",
-      bottom: -2,
-      right: -2,
-      width: 15,
-      height: 15,
-      borderRadius: 7.5,
-      backgroundColor: "#91603A",
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1.5,
-      borderColor: "#F4EFEB",
-    },
+  // Header
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16,
+    paddingTop: 4,
+  },
+  greetingWrap: {
+    flex: 1,
+  },
+  greetingSub: {
+    fontFamily: SERIF,
+    fontSize: 14,
+    color: "#7D756B",
+    marginBottom: 2,
+  },
+  greetingName: {
+    fontFamily: SERIF,
+    fontSize: 26,
+    fontWeight: "700",
+    color: "#22201C",
+    letterSpacing: 0.2,
+  },
+  greetingNameOnly: {
+    fontFamily: SERIF,
+    fontSize: 24,
+    fontWeight: "700",
+    color: "#22201C",
+  },
+  avatarButton: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#FAF7F2",
+    borderWidth: 1.5,
+    borderColor: "#B0865E",
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  avatarPhoto: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 23,
+  },
+  avatarLetter: {
+    fontFamily: SERIF,
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#8E5E34",
+  },
+  avatarBadge: {
+    position: "absolute",
+    bottom: -2,
+    right: -2,
+    width: 15,
+    height: 15,
+    borderRadius: 7.5,
+    backgroundColor: "#91603A",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: "#F4EFEB",
+  },
 
-    // Hero Card
-    heroCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: "#DCE5E3",
-      borderRadius: 24,
-      paddingVertical: 18,
-      paddingHorizontal: 18,
-      marginBottom: 22,
-      borderWidth: 1,
-      borderColor: "rgba(255,255,255,0.7)",
-      ...Platform.select({
-        ios: {
-          shadowColor: "#2F4858",
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.08,
-          shadowRadius: 10,
-        },
-        android: {
-          elevation: 2,
-        },
-        default: {},
-      }),
-    },
-    heroLeft: {
-      flex: 1,
-      paddingRight: 10,
-    },
-    heroTitle: {
-      fontFamily: SERIF,
-      fontSize: 20,
-      fontWeight: "700",
-      color: "#22201C",
-      letterSpacing: 0.2,
-    },
-    heroSubtitle: {
-      fontSize: 12.5,
-      color: "#625B52",
-      lineHeight: 17,
-      marginTop: 5,
-    },
-    startScanButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "flex-start",
-      backgroundColor: "#AF7A4D",
-      paddingVertical: 9,
-      paddingHorizontal: 16,
-      borderRadius: 20,
-      marginTop: 14,
-      ...Platform.select({
-        ios: {
-          shadowColor: "#4B280A",
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.16,
-          shadowRadius: 4,
-        },
-        android: {
-          elevation: 2,
-        },
-        default: {},
-      }),
-    },
-    startScanIcon: {
-      marginRight: 6,
-    },
-    startScanText: {
-      fontSize: 13.5,
-      fontWeight: "700",
-      color: "#22201C",
-    },
-    heroFooterRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginTop: 12,
-    },
-    heroFooterIcon: {
-      marginRight: 5,
-    },
-    heroFooterText: {
-      fontSize: 11,
-      color: "#6F685E",
-    },
-    heroRight: {
-      width: 96,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    viewfinderBox: {
-      width: 90,
-      height: 90,
-      alignItems: "center",
-      justifyContent: "center",
-      position: "relative",
-    },
-    cornerBracket: {
-      position: "absolute",
-      width: 16,
-      height: 16,
-      borderColor: "#849695",
-    },
-    bracketTL: {
-      top: 0,
-      left: 0,
-      borderTopWidth: 2.5,
-      borderLeftWidth: 2.5,
-      borderTopLeftRadius: 6,
-    },
-    bracketTR: {
-      top: 0,
-      right: 0,
-      borderTopWidth: 2.5,
-      borderRightWidth: 2.5,
-      borderTopRightRadius: 6,
-    },
-    bracketBL: {
-      bottom: 0,
-      left: 0,
-      borderBottomWidth: 2.5,
-      borderLeftWidth: 2.5,
-      borderBottomLeftRadius: 6,
-    },
-    bracketBR: {
-      bottom: 0,
-      right: 0,
-      borderBottomWidth: 2.5,
-      borderRightWidth: 2.5,
-      borderBottomRightRadius: 6,
-    },
+  // Hero Card
+  heroCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#DCE5E3",
+    borderRadius: 24,
+    paddingVertical: 18,
+    paddingHorizontal: 18,
+    marginBottom: 22,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.7)",
+    ...Platform.select({
+      ios: {
+        shadowColor: "#2F4858",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.08,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  heroLeft: {
+    flex: 1,
+    paddingRight: 10,
+  },
+  heroTitle: {
+    fontFamily: SERIF,
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#22201C",
+    letterSpacing: 0.2,
+  },
+  heroSubtitle: {
+    fontSize: 12.5,
+    color: "#625B52",
+    lineHeight: 17,
+    marginTop: 5,
+  },
+  startScanButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: "#AF7A4D",
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    marginTop: 14,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#4B280A",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.16,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  startScanIcon: {
+    marginRight: 6,
+  },
+  startScanText: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#22201C",
+  },
+  heroFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 12,
+  },
+  heroFooterIcon: {
+    marginRight: 5,
+  },
+  heroFooterText: {
+    fontSize: 11,
+    color: "#6F685E",
+  },
+  heroRight: {
+    width: 96,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  viewfinderBox: {
+    width: 90,
+    height: 90,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  cornerBracket: {
+    position: "absolute",
+    width: 16,
+    height: 16,
+    borderColor: "#849695",
+  },
+  bracketTL: {
+    top: 0,
+    left: 0,
+    borderTopWidth: 2.5,
+    borderLeftWidth: 2.5,
+    borderTopLeftRadius: 6,
+  },
+  bracketTR: {
+    top: 0,
+    right: 0,
+    borderTopWidth: 2.5,
+    borderRightWidth: 2.5,
+    borderTopRightRadius: 6,
+  },
+  bracketBL: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 2.5,
+    borderLeftWidth: 2.5,
+    borderBottomLeftRadius: 6,
+  },
+  bracketBR: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 2.5,
+    borderRightWidth: 2.5,
+    borderBottomRightRadius: 6,
+  },
 
-    // Sections
-    sectionHeaderRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 10,
-      marginTop: 4,
-    },
-    sectionTitle: {
-      fontFamily: SERIF,
-      fontSize: 17.5,
-      fontWeight: "700",
-      color: "#22201C",
-    },
-    viewAllText: {
-      fontSize: 12,
-      color: "#8E5E34",
-      fontWeight: "600",
-    },
+  // Sections
+  sectionHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+    marginTop: 4,
+  },
+  sectionTitle: {
+    fontFamily: SERIF,
+    fontSize: 17.5,
+    fontWeight: "700",
+    color: "#22201C",
+  },
+  viewAllText: {
+    fontSize: 12,
+    color: "#8E5E34",
+    fontWeight: "600",
+  },
 
-    // Your collection stats
-    statsRow: {
-      flexDirection: "row",
-      gap: 10,
-      marginBottom: 22,
-    },
-    statCard: {
-      flex: 1,
-      backgroundColor: "#FAF7F2",
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: "#E6DFD3",
-      paddingVertical: 14,
-      paddingHorizontal: 8,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    statNumber: {
-      fontFamily: SERIF,
-      fontSize: 19,
-      fontWeight: "700",
-      color: "#22201C",
-    },
-    statNumberBrown: {
-      color: "#8E5E34",
-    },
-    statLabel: {
-      fontSize: 11,
-      color: "#8A8276",
-      marginTop: 4,
-    },
+  // Your collection stats
+  statsRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 22,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: "#FAF7F2",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E6DFD3",
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statNumber: {
+    fontFamily: SERIF,
+    fontSize: 19,
+    fontWeight: "700",
+    color: "#22201C",
+  },
+  statNumberBrown: {
+    color: "#8E5E34",
+  },
+  statLabel: {
+    fontSize: 11,
+    color: "#8A8276",
+    marginTop: 4,
+  },
 
-    // Recent scans
-    recentList: {
-      gap: 10,
-      marginBottom: 16,
-    },
-    recentCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: "#FAF7F2",
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: "#E6DFD3",
-      paddingVertical: 10,
-      paddingHorizontal: 12,
-    },
-    recentCardImage: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: "#EFEBE4",
-    },
-    recentCoinFallback: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    recentCardInfo: {
-      flex: 1,
-      paddingHorizontal: 12,
-    },
-    recentCardName: {
-      fontFamily: SERIF,
-      fontSize: 14.5,
-      fontWeight: "700",
-      color: "#22201C",
-    },
-    recentMetaRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      marginTop: 2,
-    },
-    recentCardSubtitle: {
-      fontSize: 11,
-      color: "#8A8276",
-    },
-    sidesBadge: {
-      backgroundColor: "#F2E8DC",
-      paddingHorizontal: 6,
-      paddingVertical: 1.5,
-      borderRadius: 4,
-    },
-    sidesBadgeText: {
-      fontSize: 9.5,
-      fontWeight: "600",
-      color: "#8E5E34",
-    },
-    recentPriceWrap: {
-      alignItems: "flex-end",
-    },
-    recentCardPrice: {
-      fontFamily: SERIF,
-      fontSize: 13,
-      fontWeight: "700",
-      color: "#8E5E34",
-    },
-    emptyRecentCard: {
-      backgroundColor: "#FAF7F2",
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: "#E6DFD3",
-      paddingVertical: 20,
-      paddingHorizontal: 16,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 16,
-    },
-    emptyRecentZero: {
-      fontFamily: SERIF,
-      fontSize: 22,
-      fontWeight: "700",
-      color: "#22201C",
-      marginBottom: 4,
-    },
-    emptyRecentText: {
-      fontSize: 12,
-      color: "#8A8276",
-    },
+  // Recent scans
+  recentList: {
+    gap: 10,
+    marginBottom: 16,
+  },
+  recentCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FAF7F2",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E6DFD3",
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  recentCardImage: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#EFEBE4",
+  },
+  recentCoinFallback: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  recentCardInfo: {
+    flex: 1,
+    paddingHorizontal: 12,
+  },
+  recentCardName: {
+    fontFamily: SERIF,
+    fontSize: 14.5,
+    fontWeight: "700",
+    color: "#22201C",
+  },
+  recentMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 2,
+  },
+  recentCardSubtitle: {
+    fontSize: 11,
+    color: "#8A8276",
+  },
+  sidesBadge: {
+    backgroundColor: "#F2E8DC",
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 4,
+  },
+  sidesBadgeText: {
+    fontSize: 9.5,
+    fontWeight: "600",
+    color: "#8E5E34",
+  },
+  recentPriceWrap: {
+    alignItems: "flex-end",
+  },
+  recentCardPrice: {
+    fontFamily: SERIF,
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#8E5E34",
+  },
+  emptyRecentCard: {
+    backgroundColor: "#FAF7F2",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E6DFD3",
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
+  emptyRecentZero: {
+    fontFamily: SERIF,
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#22201C",
+    marginBottom: 4,
+  },
+  emptyRecentText: {
+    fontSize: 12,
+    color: "#8A8276",
+  },
 
-    // Ad
-    adWrap: {
-      marginTop: 8,
-      alignItems: "center",
-    },
-  }),
-);
+  // Ad
+  adWrap: {
+    marginTop: 8,
+    alignItems: "center",
+  },
+}));

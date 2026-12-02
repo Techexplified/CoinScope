@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getScanHistory, ScanRecord } from "../lib/scanHistory";
+import { getCollection } from "../lib/collection";
 import { getFavoriteIds, toggleFavorite } from "../lib/favorites";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -38,12 +39,20 @@ export default function FavoritesScreen() {
   const loadFavorites = useCallback(async () => {
     try {
       setLoading(true);
-      const [history, favIds] = await Promise.all([
+      const [history, collection, favIds] = await Promise.all([
         getScanHistory(),
+        getCollection(),
         getFavoriteIds(),
       ]);
 
-      const favoritedItems = history.filter((record) =>
+      // Prefer the collection copy so imported/replaced coin details take
+      // precedence over an older copy retained in recent scan history.
+      const combined = [...collection];
+      const seenIds = new Set(collection.map((record) => record.id));
+      history.forEach((record) => {
+        if (!seenIds.has(record.id)) combined.push(record);
+      });
+      const favoritedItems = combined.filter((record) =>
         favIds.includes(record.id),
       );
       setFavoriteCoins(favoritedItems);
