@@ -28,18 +28,38 @@ import {
   parseImportFile,
   pickImportFile,
 } from "../lib/exportImport";
-import type { ExportFormat, ExportScope, ImportCoin, ImportConflictMode, ImportSummary } from "../lib/exportImport";
+import type {
+  ExportFormat,
+  ExportScope,
+  ImportCoin,
+  ImportConflictMode,
+  ImportSummary,
+} from "../lib/exportImport";
 import type { ScanRecord } from "../lib/scanHistory";
 import { useAppTheme } from "../lib/theme";
 import { SERIF } from "./components/OnboardingShared";
 
-const FORMAT_OPTIONS: Array<{ id: ExportFormat; title: string; suffix: string; icon: keyof typeof Ionicons.glyphMap }> = [
+const FORMAT_OPTIONS: Array<{
+  id: ExportFormat;
+  title: string;
+  suffix: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}> = [
   { id: "csv", title: "CSV", suffix: ".csv", icon: "document-text-outline" },
   { id: "xlsx", title: "Excel", suffix: ".xlsx", icon: "document-outline" },
-  { id: "pdf", title: "PDF", suffix: "catalogue", icon: "document-text-outline" },
+  {
+    id: "pdf",
+    title: "PDF",
+    suffix: "catalogue",
+    icon: "document-text-outline",
+  },
 ];
 
-const EXPORT_SCOPE_OPTIONS: Array<{ id: ExportScope; title: string; subtitle: string }> = [
+const EXPORT_SCOPE_OPTIONS: Array<{
+  id: ExportScope;
+  title: string;
+  subtitle: string;
+}> = [
   { id: "all", title: "All coins", subtitle: "" },
   { id: "favorites", title: "Favorites only", subtitle: "" },
   { id: "selected", title: "Choose coins", subtitle: "Select manually" },
@@ -56,22 +76,25 @@ function formatCount(count: number): string {
 }
 
 function coinTitle(record: ScanRecord): string {
-  return record.analysis?.name || record.analysis?.denomination || "Unknown coin";
+  return (
+    record.analysis?.name || record.analysis?.denomination || "Unknown coin"
+  );
 }
 
 function importMimeType(fileName: string): string {
   const extension = fileName.split(".").pop()?.toLowerCase();
+  if (extension === "pdf") return "application/pdf";
   if (extension === "csv") return "text/csv";
-  if (extension === "xlsx" || extension === "xls") return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  if (extension === "json" || extension === "coinscope") return "application/json";
+  if (extension === "xlsx")
+    return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   return "application/octet-stream";
 }
 
-function importFormat(fileName: string): "csv" | "xlsx" | "json" {
+function importFormat(fileName: string): ExportFormat {
   const extension = fileName.split(".").pop()?.toLowerCase();
+  if (extension === "pdf") return "pdf";
   if (extension === "csv") return "csv";
-  if (extension === "xlsx" || extension === "xls") return "xlsx";
-  return "json";
+  return "xlsx";
 }
 
 export default function ExportImportScreen() {
@@ -88,9 +111,16 @@ export default function ExportImportScreen() {
   const [selectionSearch, setSelectionSearch] = useState("");
   const [isExporting, setIsExporting] = useState(false);
 
-  const [pickedFile, setPickedFile] = useState<{ name: string; size?: number; uri: string; mimeType?: string } | null>(null);
+  const [pickedFile, setPickedFile] = useState<{
+    name: string;
+    size?: number;
+    uri: string;
+    mimeType?: string;
+  } | null>(null);
   const [importedCoins, setImportedCoins] = useState<ImportCoin[]>([]);
-  const [importSummary, setImportSummary] = useState<ImportSummary | null>(null);
+  const [importSummary, setImportSummary] = useState<ImportSummary | null>(
+    null,
+  );
   const [conflictMode, setConflictMode] = useState<ImportConflictMode>("skip");
   const [isPicking, setIsPicking] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
@@ -99,10 +129,15 @@ export default function ExportImportScreen() {
 
   const refreshCollection = useCallback(async () => {
     try {
-      const [coins, favorites] = await Promise.all([getCollection(), getFavoriteIds()]);
+      const [coins, favorites] = await Promise.all([
+        getCollection(),
+        getFavoriteIds(),
+      ]);
       setCollection(coins);
       setFavoriteIds(favorites);
-      setSelectedCoinIds((current) => current.filter((id) => coins.some((coin) => coin.id === id)));
+      setSelectedCoinIds((current) =>
+        current.filter((id) => coins.some((coin) => coin.id === id)),
+      );
     } catch (error) {
       console.warn("Could not load collection for export:", error);
     }
@@ -121,7 +156,8 @@ export default function ExportImportScreen() {
 
   const exportCoins = useMemo(() => {
     if (scope === "favorites") return favoriteCoins;
-    if (scope === "selected") return collection.filter((record) => selectedCoinIds.includes(record.id));
+    if (scope === "selected")
+      return collection.filter((record) => selectedCoinIds.includes(record.id));
     return collection;
   }, [collection, favoriteCoins, scope, selectedCoinIds]);
 
@@ -129,7 +165,12 @@ export default function ExportImportScreen() {
     const query = selectionSearch.trim().toLowerCase();
     if (!query) return collection;
     return collection.filter((record) => {
-      const searchable = [record.analysis?.name, record.analysis?.country, record.analysis?.year, record.analysis?.denomination]
+      const searchable = [
+        record.analysis?.name,
+        record.analysis?.country,
+        record.analysis?.year,
+        record.analysis?.denomination,
+      ]
         .join(" ")
         .toLowerCase();
       return searchable.includes(query);
@@ -138,7 +179,9 @@ export default function ExportImportScreen() {
 
   const activeImportCount = useMemo(() => {
     if (!importSummary) return 0;
-    return conflictMode === "skip" ? importSummary.newCoins : importSummary.total;
+    return conflictMode === "skip"
+      ? importSummary.newCoins
+      : importSummary.total;
   }, [conflictMode, importSummary]);
 
   const handleExport = async () => {
@@ -156,13 +199,20 @@ export default function ExportImportScreen() {
         format,
         summary: `${formatCount(exportCoins.length)} · ${FORMAT_OPTIONS.find((item) => item.id === format)?.title || format.toUpperCase()}`,
         previewRecords: exportCoins,
-        favoriteIds: favoriteIds.filter((id) => exportCoins.some((coin) => coin.id === id)),
+        favoriteIds: favoriteIds.filter((id) =>
+          exportCoins.some((coin) => coin.id === id),
+        ),
         createdAt: Date.now(),
       });
       router.push("/export-import-complete");
     } catch (error) {
       console.error("CoinScope export failed:", error);
-      Alert.alert("Export failed", error instanceof Error ? error.message : "Couldn't export your coins. Please try again.");
+      Alert.alert(
+        "Export failed",
+        error instanceof Error
+          ? error.message
+          : "Couldn't export your coins. Please try again.",
+      );
     } finally {
       setIsExporting(false);
     }
@@ -175,13 +225,20 @@ export default function ExportImportScreen() {
     try {
       const asset = await pickImportFile();
       if (!asset) return;
-      setPickedFile({ name: asset.name, size: asset.size, uri: asset.uri, mimeType: asset.mimeType || importMimeType(asset.name) });
+      setPickedFile({
+        name: asset.name,
+        size: asset.size,
+        uri: asset.uri,
+        mimeType: asset.mimeType || importMimeType(asset.name),
+      });
       setImportedCoins([]);
       setImportSummary(null);
       setIsParsing(true);
       const parsed = await parseImportFile(asset.uri, asset.name);
       if (!parsed.length) {
-        throw new Error("No coin records were found. Choose a CoinScope CSV, Excel, or JSON export.");
+        throw new Error(
+          "No coin records were found. Choose a CoinScope export in PDF, CSV, or XLSX format.",
+        );
       }
       const summary = await getImportSummary(parsed);
       setImportedCoins(parsed);
@@ -192,7 +249,11 @@ export default function ExportImportScreen() {
       setPickedFile(null);
       setImportedCoins([]);
       setImportSummary(null);
-      setImportError(error instanceof Error ? error.message : "Couldn't read this file. Please choose another one.");
+      setImportError(
+        error instanceof Error
+          ? error.message
+          : "Couldn't read this file. Please choose another one.",
+      );
     } finally {
       setIsPicking(false);
       setIsParsing(false);
@@ -200,11 +261,18 @@ export default function ExportImportScreen() {
   };
 
   const handleImport = async () => {
-    if (!importedCoins.length || !importSummary || !activeImportCount || isImporting) return;
+    if (
+      !importedCoins.length ||
+      !importSummary ||
+      !activeImportCount ||
+      isImporting
+    )
+      return;
     setIsImporting(true);
     try {
       const sourceFile = pickedFile;
-      if (!sourceFile) throw new Error("Choose an import file again before continuing.");
+      if (!sourceFile)
+        throw new Error("Choose an import file again before continuing.");
       const previewRecords = importedCoins.map((item) => item.record);
       const result = await importCoins(importedCoins, conflictMode);
       await refreshCollection();
@@ -218,7 +286,9 @@ export default function ExportImportScreen() {
         format: importFormat(sourceFile.name),
         summary: `${result.imported} imported · ${result.replaced} replaced · ${result.skipped} skipped`,
         previewRecords,
-        favoriteIds: importedCoins.filter((item) => item.favorite).map((item) => item.record.id),
+        favoriteIds: importedCoins
+          .filter((item) => item.favorite)
+          .map((item) => item.record.id),
         createdAt: Date.now(),
       });
       setPickedFile(null);
@@ -228,14 +298,23 @@ export default function ExportImportScreen() {
       router.push("/export-import-complete");
     } catch (error) {
       console.error("CoinScope import failed:", error);
-      Alert.alert("Import failed", error instanceof Error ? error.message : "Couldn't import the selected file.");
+      Alert.alert(
+        "Import failed",
+        error instanceof Error
+          ? error.message
+          : "Couldn't import the selected file.",
+      );
     } finally {
       setIsImporting(false);
     }
   };
 
   const toggleSelectedCoin = (id: string) => {
-    setSelectedCoinIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+    setSelectedCoinIds((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
+    );
   };
 
   const selectAllVisible = () => {
@@ -256,70 +335,144 @@ export default function ExportImportScreen() {
   const iconTint = palette.accent;
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]} edges={["top", "bottom"]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={palette.background} />
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: palette.background }]}
+      edges={["top", "bottom"]}
+    >
+      <StatusBar
+        barStyle={isDark ? "light-content" : "dark-content"}
+        backgroundColor={palette.background}
+      />
 
       <View style={styles.header}>
         <TouchableOpacity
           activeOpacity={0.75}
           onPress={() => router.back()}
-          style={[styles.backButton, { backgroundColor: surface, borderColor: border }]}
+          style={[
+            styles.backButton,
+            { backgroundColor: surface, borderColor: border },
+          ]}
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
           <Ionicons name="chevron-back" size={21} color={palette.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: palette.text }]}>Export & import</Text>
+        <Text style={[styles.headerTitle, { color: palette.text }]}>
+          Export & import
+        </Text>
         <View style={styles.headerSpacer} />
       </View>
 
       <View style={[styles.tabs, { backgroundColor: palette.tile }]}>
         <TouchableOpacity
           onPress={() => setActiveTab("export")}
-          style={[styles.tab, activeTab === "export" && { backgroundColor: palette.accent }]}
+          style={[
+            styles.tab,
+            activeTab === "export" && { backgroundColor: palette.accent },
+          ]}
           activeOpacity={0.8}
         >
-          <Ionicons name="cloud-upload-outline" size={16} color={activeTab === "export" ? palette.white : mutedText} />
-          <Text style={[styles.tabText, { color: activeTab === "export" ? palette.white : mutedText }]}>Export</Text>
+          <Ionicons
+            name="cloud-upload-outline"
+            size={16}
+            color={activeTab === "export" ? palette.white : mutedText}
+          />
+          <Text
+            style={[
+              styles.tabText,
+              { color: activeTab === "export" ? palette.white : mutedText },
+            ]}
+          >
+            Export
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setActiveTab("import")}
-          style={[styles.tab, activeTab === "import" && { backgroundColor: palette.accent }]}
+          style={[
+            styles.tab,
+            activeTab === "import" && { backgroundColor: palette.accent },
+          ]}
           activeOpacity={0.8}
         >
-          <Ionicons name="download-outline" size={16} color={activeTab === "import" ? palette.white : mutedText} />
-          <Text style={[styles.tabText, { color: activeTab === "import" ? palette.white : mutedText }]}>Import</Text>
+          <Ionicons
+            name="download-outline"
+            size={16}
+            color={activeTab === "import" ? palette.white : mutedText}
+          />
+          <Text
+            style={[
+              styles.tabText,
+              { color: activeTab === "import" ? palette.white : mutedText },
+            ]}
+          >
+            Import
+          </Text>
         </TouchableOpacity>
       </View>
 
       {activeTab === "export" ? (
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>What to export</Text>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>
+            What to export
+          </Text>
           <View style={styles.optionList}>
             {EXPORT_SCOPE_OPTIONS.map((option) => {
               const selected = scope === option.id;
-              const count = option.id === "all" ? collection.length : option.id === "favorites" ? favoriteCoins.length : selectedCoinIds.length;
+              const count =
+                option.id === "all"
+                  ? collection.length
+                  : option.id === "favorites"
+                    ? favoriteCoins.length
+                    : selectedCoinIds.length;
               return (
                 <TouchableOpacity
                   key={option.id}
-                  style={[styles.choiceCard, { backgroundColor: surface, borderColor: selected ? palette.accent : border }, selected && styles.selectedChoiceCard]}
+                  style={[
+                    styles.choiceCard,
+                    {
+                      backgroundColor: surface,
+                      borderColor: selected ? palette.accent : border,
+                    },
+                    selected && styles.selectedChoiceCard,
+                  ]}
                   activeOpacity={0.8}
                   onPress={() => {
                     setScope(option.id);
                     if (option.id === "selected") setSelectionVisible(true);
                   }}
                 >
-                  <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={22} color={selected ? palette.accent : mutedText} />
-                  <Text style={[styles.choiceTitle, { color: palette.text }]}>{option.title}</Text>
+                  <Ionicons
+                    name={selected ? "radio-button-on" : "radio-button-off"}
+                    size={22}
+                    color={selected ? palette.accent : mutedText}
+                  />
+                  <Text style={[styles.choiceTitle, { color: palette.text }]}>
+                    {option.title}
+                  </Text>
                   <Text style={[styles.choiceTrailing, { color: mutedText }]}>
-                    {option.id === "selected" ? (selectedCoinIds.length ? formatCount(count) : option.subtitle) : formatCount(count)}
+                    {option.id === "selected"
+                      ? selectedCoinIds.length
+                        ? formatCount(count)
+                        : option.subtitle
+                      : formatCount(count)}
                   </Text>
                 </TouchableOpacity>
               );
             })}
           </View>
 
-          <Text style={[styles.sectionTitle, styles.formatHeading, { color: palette.text }]}>Format</Text>
+          <Text
+            style={[
+              styles.sectionTitle,
+              styles.formatHeading,
+              { color: palette.text },
+            ]}
+          >
+            Format
+          </Text>
           <View style={styles.formatRow}>
             {FORMAT_OPTIONS.map((option) => {
               const selected = format === option.id;
@@ -328,26 +481,59 @@ export default function ExportImportScreen() {
                   key={option.id}
                   activeOpacity={0.8}
                   onPress={() => setFormat(option.id)}
-                  style={[styles.formatCard, { backgroundColor: surface, borderColor: selected ? palette.accent : border }, selected && styles.selectedFormatCard]}
+                  style={[
+                    styles.formatCard,
+                    {
+                      backgroundColor: surface,
+                      borderColor: selected ? palette.accent : border,
+                    },
+                    selected && styles.selectedFormatCard,
+                  ]}
                 >
-                  <Ionicons name={option.icon} size={23} color={palette.accent} />
+                  <Ionicons
+                    name={option.icon}
+                    size={23}
+                    color={palette.accent}
+                  />
                   {selected ? (
-                    <View style={[styles.formatCheck, { backgroundColor: palette.accent }]}>
-                      <Ionicons name="checkmark" size={10} color={palette.white} />
+                    <View
+                      style={[
+                        styles.formatCheck,
+                        { backgroundColor: palette.accent },
+                      ]}
+                    >
+                      <Ionicons
+                        name="checkmark"
+                        size={10}
+                        color={palette.white}
+                      />
                     </View>
                   ) : null}
-                  <Text style={[styles.formatTitle, { color: palette.text }]}>{option.title}</Text>
-                  <Text style={[styles.formatSuffix, { color: mutedText }]}>{option.suffix}</Text>
+                  <Text style={[styles.formatTitle, { color: palette.text }]}>
+                    {option.title}
+                  </Text>
+                  <Text style={[styles.formatSuffix, { color: mutedText }]}>
+                    {option.suffix}
+                  </Text>
                 </TouchableOpacity>
               );
             })}
           </View>
 
-          <View style={[styles.photoToggleRow, { backgroundColor: surface, borderColor: border }]}>
+          <View
+            style={[
+              styles.photoToggleRow,
+              { backgroundColor: surface, borderColor: border },
+            ]}
+          >
             <Ionicons name="image-outline" size={20} color={palette.accent} />
             <View style={styles.photoToggleText}>
-              <Text style={[styles.photoToggleTitle, { color: palette.text }]}>Include coin photos</Text>
-              <Text style={[styles.photoToggleSubtitle, { color: mutedText }]}>Front & back images for Excel and PDF</Text>
+              <Text style={[styles.photoToggleTitle, { color: palette.text }]}>
+                Include coin photos
+              </Text>
+              <Text style={[styles.photoToggleSubtitle, { color: mutedText }]}>
+                Front & back images for Excel and PDF
+              </Text>
             </View>
             <Switch
               value={includePhotos}
@@ -358,99 +544,229 @@ export default function ExportImportScreen() {
           </View>
 
           <View style={styles.savedNote}>
-            <Ionicons name="information-circle-outline" size={16} color={mutedText} />
-            <Text style={[styles.savedNoteText, { color: mutedText }]}>Saved to Downloads · share anytime</Text>
+            <Ionicons
+              name="information-circle-outline"
+              size={16}
+              color={mutedText}
+            />
+            <Text style={[styles.savedNoteText, { color: mutedText }]}>
+              Saved to Downloads · share anytime
+            </Text>
           </View>
 
           <TouchableOpacity
-            style={[styles.primaryButton, { backgroundColor: palette.accent }, (!exportCoins.length || isExporting) && styles.disabledButton]}
+            style={[
+              styles.primaryButton,
+              { backgroundColor: palette.accent },
+              (!exportCoins.length || isExporting) && styles.disabledButton,
+            ]}
             activeOpacity={0.85}
             onPress={() => void handleExport()}
             disabled={!exportCoins.length || isExporting}
           >
-            {isExporting ? <ActivityIndicator color={palette.white} /> : <Ionicons name="cloud-upload-outline" size={18} color={palette.white} />}
+            {isExporting ? (
+              <ActivityIndicator color={palette.white} />
+            ) : (
+              <Ionicons
+                name="cloud-upload-outline"
+                size={18}
+                color={palette.white}
+              />
+            )}
             <Text style={[styles.primaryButtonText, { color: palette.white }]}>
-              {isExporting ? "Exporting…" : scope === "selected" && !selectedCoinIds.length ? "Choose coins" : `Export ${formatCount(exportCoins.length)}`}
+              {isExporting
+                ? "Exporting…"
+                : scope === "selected" && !selectedCoinIds.length
+                  ? "Choose coins"
+                  : `Export ${formatCount(exportCoins.length)}`}
             </Text>
           </TouchableOpacity>
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <TouchableOpacity
             activeOpacity={0.8}
-            style={[styles.filePickerBox, { backgroundColor: palette.tile, borderColor: palette.accent }]}
+            style={[
+              styles.filePickerBox,
+              { backgroundColor: palette.tile, borderColor: palette.accent },
+            ]}
             onPress={() => void handlePickFile()}
             disabled={isPicking || isParsing}
           >
             <View style={[styles.filePickerIcon, { backgroundColor: surface }]}>
-              {isPicking || isParsing ? <ActivityIndicator color={palette.accent} /> : <Ionicons name="download-outline" size={22} color={palette.accent} />}
+              {isPicking || isParsing ? (
+                <ActivityIndicator color={palette.accent} />
+              ) : (
+                <Ionicons
+                  name="download-outline"
+                  size={22}
+                  color={palette.accent}
+                />
+              )}
             </View>
-            <Text style={[styles.filePickerTitle, { color: palette.text }]}>Choose a file to import</Text>
-            <Text style={[styles.filePickerSubtitle, { color: mutedText }]}>CSV, Excel (.xlsx) or CoinScope export</Text>
-            <Text style={[styles.browseText, { color: palette.accent }]}>Browse files</Text>
+            <Text style={[styles.filePickerTitle, { color: palette.text }]}>
+              Choose a file to import
+            </Text>
+            <Text style={[styles.filePickerSubtitle, { color: mutedText }]}>
+              CoinScope PDF, CSV or Excel (.xlsx) only
+            </Text>
+            <Text style={[styles.browseText, { color: palette.accent }]}>
+              Browse files
+            </Text>
           </TouchableOpacity>
 
           {pickedFile ? (
-            <View style={[styles.pickedFileCard, { backgroundColor: surface, borderColor: border }]}>
-              <View style={[styles.fileTypeIcon, { backgroundColor: palette.tile }]}>
-                <Ionicons name="document-outline" size={22} color={palette.accent} />
-                <Text style={[styles.fileTypeLabel, { color: palette.accent }]}>{pickedFile.name.split(".").pop()?.toUpperCase()}</Text>
-              </View>
-              <View style={styles.pickedFileText}>
-                <Text style={[styles.pickedFileName, { color: palette.text }]} numberOfLines={1}>{pickedFile.name}</Text>
-                <Text style={[styles.pickedFileMeta, { color: mutedText }]}>
-                  {isParsing ? "Reading file…" : `${formatCount(importSummary?.total || 0)} found${importSummary ? ` · ${importSummary.duplicates} already saved` : ""}`}
+            <View
+              style={[
+                styles.pickedFileCard,
+                { backgroundColor: surface, borderColor: border },
+              ]}
+            >
+              <View
+                style={[styles.fileTypeIcon, { backgroundColor: palette.tile }]}
+              >
+                <Ionicons
+                  name="document-outline"
+                  size={22}
+                  color={palette.accent}
+                />
+                <Text style={[styles.fileTypeLabel, { color: palette.accent }]}>
+                  {pickedFile.name.split(".").pop()?.toUpperCase()}
                 </Text>
               </View>
-              <TouchableOpacity onPress={clearImportFile} hitSlop={10} accessibilityLabel="Remove selected file">
+              <View style={styles.pickedFileText}>
+                <Text
+                  style={[styles.pickedFileName, { color: palette.text }]}
+                  numberOfLines={1}
+                >
+                  {pickedFile.name}
+                </Text>
+                <Text style={[styles.pickedFileMeta, { color: mutedText }]}>
+                  {isParsing
+                    ? "Reading file…"
+                    : `${formatCount(importSummary?.total || 0)} found${importSummary ? ` · ${importSummary.duplicates} already saved` : ""}`}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={clearImportFile}
+                hitSlop={10}
+                accessibilityLabel="Remove selected file"
+              >
                 <Ionicons name="close" size={21} color={mutedText} />
               </TouchableOpacity>
             </View>
           ) : null}
 
           {importError ? (
-            <View style={[styles.errorBox, { backgroundColor: palette.dangerSurface }]}>
-              <Ionicons name="alert-circle-outline" size={17} color={palette.danger} />
-              <Text style={[styles.errorText, { color: palette.danger }]}>{importError}</Text>
+            <View
+              style={[
+                styles.errorBox,
+                { backgroundColor: palette.dangerSurface },
+              ]}
+            >
+              <Ionicons
+                name="alert-circle-outline"
+                size={17}
+                color={palette.danger}
+              />
+              <Text style={[styles.errorText, { color: palette.danger }]}>
+                {importError}
+              </Text>
             </View>
           ) : null}
 
           {importSummary ? (
             <>
-              <Text style={[styles.sectionTitle, styles.conflictHeading, { color: palette.text }]}>If a coin already exists</Text>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  styles.conflictHeading,
+                  { color: palette.text },
+                ]}
+              >
+                If a coin already exists
+              </Text>
               <View style={styles.conflictList}>
                 {CONFLICT_OPTIONS.map((option) => {
                   const selected = conflictMode === option.id;
-                  const detail = option.id === "skip"
-                    ? `Import ${importSummary.newCoins} new ${importSummary.newCoins === 1 ? "coin" : "coins"}`
-                    : option.id === "replace"
-                      ? `Overwrite ${importSummary.duplicates} ${importSummary.duplicates === 1 ? "coin" : "coins"}`
-                      : `Import all ${importSummary.total} coins`;
+                  const detail =
+                    option.id === "skip"
+                      ? `Import ${importSummary.newCoins} new ${importSummary.newCoins === 1 ? "coin" : "coins"}`
+                      : option.id === "replace"
+                        ? `Overwrite ${importSummary.duplicates} ${importSummary.duplicates === 1 ? "coin" : "coins"}`
+                        : `Import all ${importSummary.total} coins`;
                   return (
                     <TouchableOpacity
                       key={option.id}
                       activeOpacity={0.8}
                       onPress={() => setConflictMode(option.id)}
-                      style={[styles.conflictCard, { backgroundColor: surface, borderColor: selected ? palette.accent : border }, selected && styles.selectedConflictCard]}
+                      style={[
+                        styles.conflictCard,
+                        {
+                          backgroundColor: surface,
+                          borderColor: selected ? palette.accent : border,
+                        },
+                        selected && styles.selectedConflictCard,
+                      ]}
                     >
-                      <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={22} color={selected ? palette.accent : mutedText} />
+                      <Ionicons
+                        name={selected ? "radio-button-on" : "radio-button-off"}
+                        size={22}
+                        color={selected ? palette.accent : mutedText}
+                      />
                       <View style={styles.conflictTextWrap}>
-                        <Text style={[styles.conflictTitle, { color: palette.text }]}>{option.title}</Text>
-                        <Text style={[styles.conflictSubtitle, { color: mutedText }]}>{detail}</Text>
+                        <Text
+                          style={[
+                            styles.conflictTitle,
+                            { color: palette.text },
+                          ]}
+                        >
+                          {option.title}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.conflictSubtitle,
+                            { color: mutedText },
+                          ]}
+                        >
+                          {detail}
+                        </Text>
                       </View>
                     </TouchableOpacity>
                   );
                 })}
               </View>
               <TouchableOpacity
-                style={[styles.primaryButton, { backgroundColor: palette.accent }, (!activeImportCount || isImporting) && styles.disabledButton]}
+                style={[
+                  styles.primaryButton,
+                  { backgroundColor: palette.accent },
+                  (!activeImportCount || isImporting) && styles.disabledButton,
+                ]}
                 activeOpacity={0.85}
                 onPress={() => void handleImport()}
                 disabled={!activeImportCount || isImporting}
               >
-                {isImporting ? <ActivityIndicator color={palette.white} /> : <Ionicons name="download-outline" size={18} color={palette.white} />}
-                <Text style={[styles.primaryButtonText, { color: palette.white }]}>
-                  {isImporting ? "Importing…" : activeImportCount ? `Import ${formatCount(activeImportCount)}` : "Nothing new to import"}
+                {isImporting ? (
+                  <ActivityIndicator color={palette.white} />
+                ) : (
+                  <Ionicons
+                    name="download-outline"
+                    size={18}
+                    color={palette.white}
+                  />
+                )}
+                <Text
+                  style={[styles.primaryButtonText, { color: palette.white }]}
+                >
+                  {isImporting
+                    ? "Importing…"
+                    : activeImportCount
+                      ? `Import ${formatCount(activeImportCount)}`
+                      : "Nothing new to import"}
                 </Text>
               </TouchableOpacity>
             </>
@@ -464,13 +780,33 @@ export default function ExportImportScreen() {
         animationType={settings.reduceMotion ? "none" : "slide"}
         onRequestClose={() => setSelectionVisible(false)}
       >
-        <View style={[styles.modalOverlay, { backgroundColor: "rgba(0,0,0,0.48)" }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectionVisible(false)} />
-          <View style={[styles.selectionSheet, { backgroundColor: palette.background, borderColor: palette.border }]}>
-            <View style={[styles.modalHandle, { backgroundColor: palette.muted }]} />
+        <View
+          style={[styles.modalOverlay, { backgroundColor: "rgba(0,0,0,0.48)" }]}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setSelectionVisible(false)}
+          />
+          <View
+            style={[
+              styles.selectionSheet,
+              {
+                backgroundColor: palette.background,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View
+              style={[styles.modalHandle, { backgroundColor: palette.muted }]}
+            />
             <View style={styles.selectionHeader}>
-              <Text style={[styles.modalTitle, { color: palette.text }]}>Choose coins</Text>
-              <TouchableOpacity onPress={() => setSelectionVisible(false)} hitSlop={10}>
+              <Text style={[styles.modalTitle, { color: palette.text }]}>
+                Choose coins
+              </Text>
+              <TouchableOpacity
+                onPress={() => setSelectionVisible(false)}
+                hitSlop={10}
+              >
                 <Ionicons name="close" size={21} color={palette.muted} />
               </TouchableOpacity>
             </View>
@@ -479,15 +815,28 @@ export default function ExportImportScreen() {
               onChangeText={setSelectionSearch}
               placeholder="Search your collection"
               placeholderTextColor={palette.muted}
-              style={[styles.searchInput, { backgroundColor: surface, color: palette.text, borderColor: border }]}
+              style={[
+                styles.searchInput,
+                {
+                  backgroundColor: surface,
+                  color: palette.text,
+                  borderColor: border,
+                },
+              ]}
             />
             <View style={styles.selectionActions}>
-              <Text style={[styles.selectionCount, { color: mutedText }]}>{formatCount(selectedCoinIds.length)} selected</Text>
+              <Text style={[styles.selectionCount, { color: mutedText }]}>
+                {formatCount(selectedCoinIds.length)} selected
+              </Text>
               <TouchableOpacity onPress={selectAllVisible}>
-                <Text style={[styles.selectAllText, { color: palette.accent }]}>Select visible</Text>
+                <Text style={[styles.selectAllText, { color: palette.accent }]}>
+                  Select visible
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => setSelectedCoinIds([])}>
-                <Text style={[styles.selectAllText, { color: mutedText }]}>Clear</Text>
+                <Text style={[styles.selectAllText, { color: mutedText }]}>
+                  Clear
+                </Text>
               </TouchableOpacity>
             </View>
             <FlatList
@@ -498,25 +847,62 @@ export default function ExportImportScreen() {
                 const selected = selectedCoinIds.includes(item.id);
                 return (
                   <TouchableOpacity
-                    style={[styles.selectionCoin, { backgroundColor: surface, borderColor: selected ? palette.accent : border }]}
+                    style={[
+                      styles.selectionCoin,
+                      {
+                        backgroundColor: surface,
+                        borderColor: selected ? palette.accent : border,
+                      },
+                    ]}
                     onPress={() => toggleSelectedCoin(item.id)}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name={selected ? "checkbox" : "square-outline"} size={21} color={selected ? palette.accent : mutedText} />
+                    <Ionicons
+                      name={selected ? "checkbox" : "square-outline"}
+                      size={21}
+                      color={selected ? palette.accent : mutedText}
+                    />
                     <View style={styles.selectionCoinText}>
-                      <Text style={[styles.selectionCoinTitle, { color: palette.text }]} numberOfLines={1}>{coinTitle(item)}</Text>
-                      <Text style={[styles.selectionCoinSubtitle, { color: mutedText }]} numberOfLines={1}>{item.analysis?.country} · {item.analysis?.year}</Text>
+                      <Text
+                        style={[
+                          styles.selectionCoinTitle,
+                          { color: palette.text },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {coinTitle(item)}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.selectionCoinSubtitle,
+                          { color: mutedText },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {item.analysis?.country} · {item.analysis?.year}
+                      </Text>
                     </View>
                   </TouchableOpacity>
                 );
               }}
-              ListEmptyComponent={<Text style={[styles.emptySelection, { color: mutedText }]}>No coins found.</Text>}
+              ListEmptyComponent={
+                <Text style={[styles.emptySelection, { color: mutedText }]}>
+                  No coins found.
+                </Text>
+              }
             />
             <TouchableOpacity
               onPress={() => setSelectionVisible(false)}
-              style={[styles.primaryButton, { backgroundColor: palette.accent }]}
+              style={[
+                styles.primaryButton,
+                { backgroundColor: palette.accent },
+              ]}
             >
-              <Text style={[styles.primaryButtonText, { color: palette.white }]}>Done · {formatCount(selectedCoinIds.length)}</Text>
+              <Text
+                style={[styles.primaryButtonText, { color: palette.white }]}
+              >
+                Done · {formatCount(selectedCoinIds.length)}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -563,7 +949,13 @@ const styles = StyleSheet.create({
   },
   tabText: { fontFamily: SERIF, fontSize: 14, fontWeight: "700" },
   content: { paddingHorizontal: 18, paddingBottom: 30 },
-  sectionTitle: { fontFamily: SERIF, fontSize: 17, fontWeight: "700", marginHorizontal: 7, marginBottom: 10 },
+  sectionTitle: {
+    fontFamily: SERIF,
+    fontSize: 17,
+    fontWeight: "700",
+    marginHorizontal: 7,
+    marginBottom: 10,
+  },
   optionList: { gap: 7 },
   choiceCard: {
     minHeight: 54,
@@ -616,7 +1008,13 @@ const styles = StyleSheet.create({
   photoToggleText: { flex: 1 },
   photoToggleTitle: { fontFamily: SERIF, fontSize: 14, fontWeight: "700" },
   photoToggleSubtitle: { fontFamily: SERIF, fontSize: 12, marginTop: 2 },
-  savedNote: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 14, marginHorizontal: 7 },
+  savedNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 14,
+    marginHorizontal: 7,
+  },
   savedNoteText: { fontFamily: SERIF, fontSize: 12 },
   lastExportText: { fontSize: 11, marginTop: 8, marginHorizontal: 7 },
   primaryButton: {
@@ -641,10 +1039,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 16,
   },
-  filePickerIcon: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", marginBottom: 9 },
+  filePickerIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 9,
+  },
   filePickerTitle: { fontFamily: SERIF, fontSize: 15, fontWeight: "700" },
   filePickerSubtitle: { fontFamily: SERIF, fontSize: 12, marginTop: 5 },
-  browseText: { fontFamily: SERIF, fontSize: 13, fontWeight: "700", marginTop: 8 },
+  browseText: {
+    fontFamily: SERIF,
+    fontSize: 13,
+    fontWeight: "700",
+    marginTop: 8,
+  },
   pickedFileCard: {
     minHeight: 68,
     borderWidth: 1,
@@ -655,12 +1065,30 @@ const styles = StyleSheet.create({
     marginTop: 15,
     gap: 10,
   },
-  fileTypeIcon: { width: 44, height: 48, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  fileTypeLabel: { fontFamily: SERIF, fontSize: 8, fontWeight: "700", marginTop: -2 },
+  fileTypeIcon: {
+    width: 44,
+    height: 48,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fileTypeLabel: {
+    fontFamily: SERIF,
+    fontSize: 8,
+    fontWeight: "700",
+    marginTop: -2,
+  },
   pickedFileText: { flex: 1 },
   pickedFileName: { fontFamily: SERIF, fontSize: 13, fontWeight: "700" },
   pickedFileMeta: { fontFamily: SERIF, fontSize: 11, marginTop: 3 },
-  errorBox: { flexDirection: "row", gap: 8, padding: 12, borderRadius: 12, marginTop: 14, alignItems: "flex-start" },
+  errorBox: {
+    flexDirection: "row",
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    marginTop: 14,
+    alignItems: "flex-start",
+  },
   errorText: { flex: 1, fontSize: 12, lineHeight: 17 },
   conflictHeading: { marginTop: 22 },
   conflictList: { gap: 7 },
@@ -687,15 +1115,45 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 18,
   },
-  modalHandle: { width: 40, height: 4, borderRadius: 3, alignSelf: "center", marginBottom: 14 },
-  selectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 3,
+    alignSelf: "center",
+    marginBottom: 14,
+  },
+  selectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
   modalTitle: { fontFamily: SERIF, fontSize: 18, fontWeight: "700" },
-  searchInput: { minHeight: 44, borderWidth: 1, borderRadius: 13, paddingHorizontal: 13, fontSize: 14 },
-  selectionActions: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12 },
+  searchInput: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 13,
+    paddingHorizontal: 13,
+    fontSize: 14,
+  },
+  selectionActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingVertical: 12,
+  },
   selectionCount: { flex: 1, fontSize: 12 },
   selectAllText: { fontFamily: SERIF, fontSize: 12, fontWeight: "700" },
   selectionList: { paddingBottom: 12, gap: 7 },
-  selectionCoin: { minHeight: 57, borderWidth: 1, borderRadius: 13, paddingHorizontal: 11, flexDirection: "row", alignItems: "center", gap: 10 },
+  selectionCoin: {
+    minHeight: 57,
+    borderWidth: 1,
+    borderRadius: 13,
+    paddingHorizontal: 11,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
   selectionCoinText: { flex: 1 },
   selectionCoinTitle: { fontFamily: SERIF, fontSize: 13, fontWeight: "700" },
   selectionCoinSubtitle: { fontFamily: SERIF, fontSize: 11, marginTop: 2 },
