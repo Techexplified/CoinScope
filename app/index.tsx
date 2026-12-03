@@ -314,7 +314,7 @@ export default function Index() {
                 style={styles.heroFooterIcon}
               />
               <Text style={[styles.heroFooterText, { color: palette.muted }]}>
-                Back side optional · Gallery inside
+                Gallery inside
               </Text>
             </TouchableOpacity>
           </View>
