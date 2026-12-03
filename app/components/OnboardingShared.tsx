@@ -1,4 +1,9 @@
-import { resolveThemeColor as themeColor, getAppPalette, createAdaptiveStyles, useAppTheme } from "../../lib/theme";
+import {
+  resolveThemeColor as themeColor,
+  getAppPalette,
+  createAdaptiveStyles,
+  useAppTheme,
+} from "../../lib/theme";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { ReactNode, useEffect, useRef } from "react";
@@ -17,19 +22,47 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { markOnboardingCompleted } from "../../lib/onboarding";
+import { authorizeHomeRouteForSession } from "../../lib/startupFlow";
 
 // ---------- Theme ----------
 
 export const OB_COLORS = {
-  get bg() { const p = getAppPalette(); return p.mode === "dark" ? p.background : "#F1ECE4"; },
-  get ink() { const p = getAppPalette(); return p.mode === "dark" ? p.text : "#22201C"; },
-  get muted() { const p = getAppPalette(); return p.mode === "dark" ? p.muted : "#6F685E"; },
-  get brown() { const p = getAppPalette(); return p.mode === "dark" ? p.accent : "#8E5E34"; },
-  get brownButton() { const p = getAppPalette(); return p.mode === "dark" ? p.accentStrong : "#91603A"; },
-  get card() { const p = getAppPalette(); return p.mode === "dark" ? p.surface : "#FAF7F2"; },
-  get cardBorder() { const p = getAppPalette(); return p.mode === "dark" ? p.border : "#E6DFD3"; },
-  get tile() { const p = getAppPalette(); return p.mode === "dark" ? p.tile : "#E9E3D9"; },
-  get dotInactive() { const p = getAppPalette(); return p.mode === "dark" ? p.offTrack : "#CDBFB0"; },
+  get bg() {
+    const p = getAppPalette();
+    return p.mode === "dark" ? p.background : "#F1ECE4";
+  },
+  get ink() {
+    const p = getAppPalette();
+    return p.mode === "dark" ? p.text : "#22201C";
+  },
+  get muted() {
+    const p = getAppPalette();
+    return p.mode === "dark" ? p.muted : "#6F685E";
+  },
+  get brown() {
+    const p = getAppPalette();
+    return p.mode === "dark" ? p.accent : "#8E5E34";
+  },
+  get brownButton() {
+    const p = getAppPalette();
+    return p.mode === "dark" ? p.accentStrong : "#91603A";
+  },
+  get card() {
+    const p = getAppPalette();
+    return p.mode === "dark" ? p.surface : "#FAF7F2";
+  },
+  get cardBorder() {
+    const p = getAppPalette();
+    return p.mode === "dark" ? p.border : "#E6DFD3";
+  },
+  get tile() {
+    const p = getAppPalette();
+    return p.mode === "dark" ? p.tile : "#E9E3D9";
+  },
+  get dotInactive() {
+    const p = getAppPalette();
+    return p.mode === "dark" ? p.offTrack : "#CDBFB0";
+  },
 };
 
 export const SERIF = Platform.select({
@@ -45,6 +78,7 @@ export const SCREEN_WIDTH = Dimensions.get("window").width;
 /** Marks onboarding as done and lands on the home screen with a clean stack. */
 export async function finishOnboarding(router: ReturnType<typeof useRouter>) {
   await markOnboardingCompleted();
+  authorizeHomeRouteForSession();
   if (router.canDismiss()) router.dismissAll();
   router.replace("/");
 }
@@ -314,7 +348,10 @@ export function OnboardingFrame({
   const { isDark } = useAppTheme();
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={OB_COLORS.bg} />
+      <StatusBar
+        barStyle={isDark ? "light-content" : "dark-content"}
+        backgroundColor={OB_COLORS.bg}
+      />
 
       <View style={styles.topRow}>
         <TouchableOpacity hitSlop={12} onPress={onSkip}>
@@ -345,90 +382,92 @@ export function OnboardingFrame({
 // Re-exported so screens don't each need their own icon imports.
 export { Ionicons, MaterialCommunityIcons };
 
-const styles = createAdaptiveStyles(StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: OB_COLORS.bg,
-    paddingHorizontal: 24,
-  },
-  topRow: {
-    height: 44,
-    alignItems: "flex-end",
-    justifyContent: "center",
-  },
-  skipText: {
-    fontFamily: SERIF,
-    fontSize: 15,
-    fontWeight: "700",
-    color: OB_COLORS.muted,
-  },
-  illustrationArea: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  textBlock: {
-    alignItems: "center",
-    paddingHorizontal: 6,
-  },
-  title: {
-    fontFamily: SERIF,
-    fontSize: 28,
-    lineHeight: 36,
-    fontWeight: "700",
-    color: OB_COLORS.ink,
-    textAlign: "center",
-  },
-  body: {
-    fontFamily: SERIF,
-    fontSize: 15,
-    lineHeight: 23,
-    color: OB_COLORS.muted,
-    textAlign: "center",
-    marginTop: 14,
-  },
-  dotsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    marginTop: 28,
-    marginBottom: 22,
-  },
-  dot: {
-    height: 7,
-    borderRadius: 4,
-  },
-  dotActive: {
-    width: 26,
-    backgroundColor: OB_COLORS.brown,
-  },
-  dotInactive: {
-    width: 7,
-    backgroundColor: OB_COLORS.dotInactive,
-  },
-  primaryButton: {
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: OB_COLORS.brownButton,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  primaryButtonText: {
-    fontFamily: SERIF,
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
-  coinShadow: {
-    shadowColor: "#3B2410",
-    shadowOpacity: 0.28,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 6,
-  },
-}));
+const styles = createAdaptiveStyles(
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: OB_COLORS.bg,
+      paddingHorizontal: 24,
+    },
+    topRow: {
+      height: 44,
+      alignItems: "flex-end",
+      justifyContent: "center",
+    },
+    skipText: {
+      fontFamily: SERIF,
+      fontSize: 15,
+      fontWeight: "700",
+      color: OB_COLORS.muted,
+    },
+    illustrationArea: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    textBlock: {
+      alignItems: "center",
+      paddingHorizontal: 6,
+    },
+    title: {
+      fontFamily: SERIF,
+      fontSize: 28,
+      lineHeight: 36,
+      fontWeight: "700",
+      color: OB_COLORS.ink,
+      textAlign: "center",
+    },
+    body: {
+      fontFamily: SERIF,
+      fontSize: 15,
+      lineHeight: 23,
+      color: OB_COLORS.muted,
+      textAlign: "center",
+      marginTop: 14,
+    },
+    dotsRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      marginTop: 28,
+      marginBottom: 22,
+    },
+    dot: {
+      height: 7,
+      borderRadius: 4,
+    },
+    dotActive: {
+      width: 26,
+      backgroundColor: OB_COLORS.brown,
+    },
+    dotInactive: {
+      width: 7,
+      backgroundColor: OB_COLORS.dotInactive,
+    },
+    primaryButton: {
+      height: 58,
+      borderRadius: 29,
+      backgroundColor: OB_COLORS.brownButton,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 16,
+    },
+    primaryButtonText: {
+      fontFamily: SERIF,
+      fontSize: 17,
+      fontWeight: "700",
+      color: "#FFFFFF",
+    },
+    coinShadow: {
+      shadowColor: "#3B2410",
+      shadowOpacity: 0.28,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 5 },
+      elevation: 6,
+    },
+  }),
+);
 
 // expo-router treats every file under app/ as a route, so give it a default
 // export (same pattern as the other files in app/components).

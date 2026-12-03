@@ -1,4 +1,8 @@
-import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
+import {
+  useAppTheme,
+  createAdaptiveStyles,
+  resolveThemeColor as themeColor,
+} from "../lib/theme";
 import { useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import Constants from "expo-constants";
@@ -16,6 +20,7 @@ import {
 } from "react-native";
 
 import { hasCompletedOnboarding } from "../lib/onboarding";
+import { authorizeHomeRouteForSession } from "../lib/startupFlow";
 import { OB_COLORS, SERIF } from "./components/OnboardingShared";
 
 const SPLASH_MIN_DURATION_MS = 2200;
@@ -101,7 +106,12 @@ export default function SplashScreenRoute() {
         new Promise((resolve) => setTimeout(resolve, SPLASH_MIN_DURATION_MS)),
       ]);
       if (cancelled) return;
-      router.replace(seen ? "/" : "/onboarding-scan");
+      if (seen) {
+        authorizeHomeRouteForSession();
+        router.replace("/");
+      } else {
+        router.replace("/onboarding-scan");
+      }
     })();
 
     return () => {
@@ -117,7 +127,10 @@ export default function SplashScreenRoute() {
         SplashScreen.hideAsync().catch(() => {});
       }}
     >
-      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
+      <StatusBar
+        barStyle={appTheme.isDark ? "light-content" : "dark-content"}
+        backgroundColor={appTheme.palette.background}
+      />
 
       {/* Soft bronze glow behind the logo + wordmark */}
       <Animated.Image
@@ -174,8 +187,18 @@ export default function SplashScreenRoute() {
       >
         <View style={styles.dotsRow}>
           <View style={[styles.dot, { backgroundColor: OB_COLORS.brown }]} />
-          <View style={[styles.dot, { backgroundColor: themeColor("#B79C84", "backgroundColor") }]} />
-          <View style={[styles.dot, { backgroundColor: themeColor("#D9C9B8", "backgroundColor") }]} />
+          <View
+            style={[
+              styles.dot,
+              { backgroundColor: themeColor("#B79C84", "backgroundColor") },
+            ]}
+          />
+          <View
+            style={[
+              styles.dot,
+              { backgroundColor: themeColor("#D9C9B8", "backgroundColor") },
+            ]}
+          />
         </View>
         {version ? <Text style={styles.version}>Version {version}</Text> : null}
       </Animated.View>
@@ -183,61 +206,63 @@ export default function SplashScreenRoute() {
   );
 }
 
-const styles = createAdaptiveStyles(StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: OB_COLORS.bg,
-  },
-  markWrap: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  textBlock: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: "50%",
-    marginTop: MARK_SIZE / 2 + 36, // half the mark height + gap
-    alignItems: "center",
-  },
-  mark: {
-    width: MARK_SIZE,
-    height: MARK_SIZE,
-  },
-  wordmark: {
-    fontFamily: SERIF,
-    fontSize: 42,
-    fontWeight: "700",
-  },
-  tagline: {
-    fontFamily: SERIF,
-    fontSize: 14,
-    color: OB_COLORS.muted,
-    marginTop: 6,
-    textAlign: "center",
-    paddingHorizontal: 24,
-  },
-  footer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: "center",
-  },
-  dotsRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  version: {
-    fontFamily: SERIF,
-    fontSize: 12,
-    color: OB_COLORS.muted,
-    marginTop: 26,
-  },
-}));
+const styles = createAdaptiveStyles(
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: OB_COLORS.bg,
+    },
+    markWrap: {
+      ...StyleSheet.absoluteFillObject,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    textBlock: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      top: "50%",
+      marginTop: MARK_SIZE / 2 + 36, // half the mark height + gap
+      alignItems: "center",
+    },
+    mark: {
+      width: MARK_SIZE,
+      height: MARK_SIZE,
+    },
+    wordmark: {
+      fontFamily: SERIF,
+      fontSize: 42,
+      fontWeight: "700",
+    },
+    tagline: {
+      fontFamily: SERIF,
+      fontSize: 14,
+      color: OB_COLORS.muted,
+      marginTop: 6,
+      textAlign: "center",
+      paddingHorizontal: 24,
+    },
+    footer: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+    },
+    dotsRow: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    version: {
+      fontFamily: SERIF,
+      fontSize: 12,
+      color: OB_COLORS.muted,
+      marginTop: 26,
+    },
+  }),
+);
