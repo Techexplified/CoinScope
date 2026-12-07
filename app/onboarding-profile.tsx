@@ -1,4 +1,3 @@
-import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
@@ -17,9 +16,13 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
 import {
@@ -46,15 +49,19 @@ const USERNAME_REGEX = /^[a-zA-Z0-9._]{3,20}$/;
 function Field({
   label,
   error,
+  compact = false,
   children,
 }: {
   label: string;
   error?: string | null;
+  compact?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <View style={styles.fieldBlock}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={[styles.fieldBlock, compact && styles.fieldBlockCompact]}>
+      <Text style={[styles.label, compact && styles.labelCompact]}>
+        {label}
+      </Text>
       {children}
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
@@ -91,8 +98,14 @@ function SheetOption({
 // ---------- Screen ----------
 
 export default function OnboardingProfileScreen() {
-  const appTheme = useAppTheme();
   const router = useRouter();
+  const { height: windowHeight, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // Fit the complete form (including Skip for now) on normal phone screens.
+  // Keep the ScrollView enabled as a fallback for very small screens/keyboard use.
+  const availableHeight = windowHeight - insets.top - insets.bottom;
+  const compactLayout = availableHeight < 900 || fontScale > 1.05;
+  const veryCompactLayout = availableHeight < 760;
 
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
@@ -202,7 +215,10 @@ export default function OnboardingProfileScreen() {
     try {
       let storedPhoto: string | null = null;
       if (photoUri) {
-        storedPhoto = await saveProfilePhotoPermanently(photoUri, savedPhotoUri);
+        storedPhoto = await saveProfilePhotoPermanently(
+          photoUri,
+          savedPhotoUri,
+        );
       }
       await saveProfile({
         fullName: name,
@@ -224,19 +240,22 @@ export default function OnboardingProfileScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
+      <StatusBar barStyle="dark-content" backgroundColor={OB_COLORS.bg} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            compactLayout && styles.scrollContentCompact,
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* Header */}
-          <View style={styles.header}>
+          <View style={[styles.header, compactLayout && styles.headerCompact]}>
             <TouchableOpacity
               style={styles.backButton}
               onPress={() => router.back()}
@@ -248,13 +267,26 @@ export default function OnboardingProfileScreen() {
             <Text style={styles.headerTitle}>Create profile</Text>
           </View>
 
-          <Text style={styles.subtitle}>Set up your collector profile</Text>
+          <Text
+            style={[styles.subtitle, compactLayout && styles.subtitleCompact]}
+          >
+            Set up your collector profile
+          </Text>
 
           {/* Avatar */}
-          <View style={styles.avatarWrap}>
+          <View
+            style={[
+              styles.avatarWrap,
+              compactLayout && styles.avatarWrapCompact,
+            ]}
+          >
             <TouchableOpacity
               activeOpacity={0.8}
-              style={styles.avatar}
+              style={[
+                styles.avatar,
+                compactLayout && styles.avatarCompact,
+                veryCompactLayout && styles.avatarVeryCompact,
+              ]}
               onPress={() => setPhotoSheetOpen(true)}
               accessibilityLabel="Add profile photo"
             >
@@ -268,17 +300,32 @@ export default function OnboardingProfileScreen() {
                 />
               )}
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setPhotoSheetOpen(true)} hitSlop={8}>
-              <Text style={styles.addPhotoText}>
+            <TouchableOpacity
+              onPress={() => setPhotoSheetOpen(true)}
+              hitSlop={8}
+            >
+              <Text
+                style={[
+                  styles.addPhotoText,
+                  compactLayout && styles.addPhotoTextCompact,
+                ]}
+              >
                 {photoUri ? "Change photo" : "Add photo"}
               </Text>
             </TouchableOpacity>
           </View>
 
           {/* Full name */}
-          <Field label="Full name" error={nameError}>
-            <View style={[styles.inputBox, nameError && styles.inputBoxError]}>
-              <Ionicons name="person-outline" size={22} color={themeColor("#7B746A", "color")} />
+          <Field label="Full name" error={nameError} compact={compactLayout}>
+            <View
+              style={[
+                styles.inputBox,
+                compactLayout && styles.inputBoxCompact,
+                veryCompactLayout && styles.inputBoxVeryCompact,
+                nameError && styles.inputBoxError,
+              ]}
+            >
+              <Ionicons name="person-outline" size={22} color="#7B746A" />
               <TextInput
                 style={styles.input}
                 value={fullName}
@@ -287,7 +334,7 @@ export default function OnboardingProfileScreen() {
                   if (nameError) setNameError(null);
                 }}
                 placeholder="Your full name"
-                placeholderTextColor={themeColor("#9A9288", "placeholderTextColor")}
+                placeholderTextColor="#9A9288"
                 autoCapitalize="words"
                 autoCorrect={false}
                 maxLength={50}
@@ -297,9 +344,14 @@ export default function OnboardingProfileScreen() {
           </Field>
 
           {/* Username */}
-          <Field label="Username" error={usernameError}>
+          <Field label="Username" error={usernameError} compact={compactLayout}>
             <View
-              style={[styles.inputBox, usernameError && styles.inputBoxError]}
+              style={[
+                styles.inputBox,
+                compactLayout && styles.inputBoxCompact,
+                veryCompactLayout && styles.inputBoxVeryCompact,
+                usernameError && styles.inputBoxError,
+              ]}
             >
               <TextInput
                 style={[styles.input, { marginLeft: 4 }]}
@@ -309,7 +361,7 @@ export default function OnboardingProfileScreen() {
                   if (usernameError) setUsernameError(null);
                 }}
                 placeholder="@username"
-                placeholderTextColor={themeColor("#9A9288", "placeholderTextColor")}
+                placeholderTextColor="#9A9288"
                 autoCapitalize="none"
                 autoCorrect={false}
                 maxLength={21}
@@ -319,37 +371,57 @@ export default function OnboardingProfileScreen() {
           </Field>
 
           {/* Country */}
-          <Field label="Country">
+          <Field label="Country" compact={compactLayout}>
             <TouchableOpacity
               activeOpacity={0.8}
-              style={styles.inputBox}
+              style={[
+                styles.inputBox,
+                compactLayout && styles.inputBoxCompact,
+                veryCompactLayout && styles.inputBoxVeryCompact,
+              ]}
               onPress={() => {
                 setCountryQuery("");
                 setCountryOpen(true);
               }}
             >
-              <Ionicons name="globe-outline" size={22} color={themeColor("#7B746A", "color")} />
+              <Ionicons name="globe-outline" size={22} color="#7B746A" />
               <Text style={[styles.input, styles.selectText]} numberOfLines={1}>
                 {country}
               </Text>
-              <Ionicons name="chevron-down" size={20} color={themeColor("#7B746A", "color")} />
+              <Ionicons name="chevron-down" size={20} color="#7B746A" />
             </TouchableOpacity>
           </Field>
 
           {/* Collector level */}
-          <Text style={[styles.label, { marginTop: 22 }]}>Collector level</Text>
-          <View style={styles.chipsRow}>
+          <Text
+            style={[
+              styles.label,
+              { marginTop: compactLayout ? (veryCompactLayout ? 8 : 12) : 22 },
+            ]}
+          >
+            Collector level
+          </Text>
+          <View
+            style={[styles.chipsRow, compactLayout && styles.chipsRowCompact]}
+          >
             {LEVELS.map((l) => {
               const selected = l === level;
               return (
                 <TouchableOpacity
                   key={l}
                   activeOpacity={0.85}
-                  style={[styles.chip, selected && styles.chipSelected]}
+                  style={[
+                    styles.chip,
+                    compactLayout && styles.chipCompact,
+                    selected && styles.chipSelected,
+                  ]}
                   onPress={() => setLevel(l)}
                 >
                   <Text
-                    style={[styles.chipText, selected && styles.chipTextSelected]}
+                    style={[
+                      styles.chipText,
+                      selected && styles.chipTextSelected,
+                    ]}
                   >
                     {l}
                   </Text>
@@ -358,12 +430,15 @@ export default function OnboardingProfileScreen() {
             })}
           </View>
 
-          <View style={{ flex: 1, minHeight: 28 }} />
-
           {/* Actions */}
           <TouchableOpacity
             activeOpacity={0.85}
-            style={[styles.primaryButton, saving && { opacity: 0.7 }]}
+            style={[
+              styles.primaryButton,
+              compactLayout && styles.primaryButtonCompact,
+              veryCompactLayout && styles.primaryButtonVeryCompact,
+              saving && { opacity: 0.7 },
+            ]}
             onPress={handleCreate}
             disabled={saving}
           >
@@ -371,7 +446,11 @@ export default function OnboardingProfileScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.skipButton}
+            style={[
+              styles.skipButton,
+              compactLayout && styles.skipButtonCompact,
+              veryCompactLayout && styles.skipButtonVeryCompact,
+            ]}
             onPress={() => finishOnboarding(router)}
             disabled={saving}
           >
@@ -384,7 +463,7 @@ export default function OnboardingProfileScreen() {
       <Modal
         visible={photoSheetOpen}
         transparent
-        animationType={appTheme.settings.reduceMotion ? "none" : "fade"}
+        animationType="fade"
         onRequestClose={() => setPhotoSheetOpen(false)}
       >
         <Pressable
@@ -422,26 +501,35 @@ export default function OnboardingProfileScreen() {
       <Modal
         visible={countryOpen}
         transparent
-        animationType={appTheme.settings.reduceMotion ? "none" : "slide"}
+        animationType="slide"
         onRequestClose={() => setCountryOpen(false)}
       >
-        <Pressable style={styles.backdrop} onPress={() => setCountryOpen(false)}>
-          <Pressable style={[styles.sheet, styles.countrySheet]} onPress={() => {}}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setCountryOpen(false)}
+        >
+          <Pressable
+            style={[styles.sheet, styles.countrySheet]}
+            onPress={() => {}}
+          >
             <View style={styles.sheetHeaderRow}>
               <Text style={styles.sheetTitle}>Select country</Text>
-              <TouchableOpacity onPress={() => setCountryOpen(false)} hitSlop={10}>
+              <TouchableOpacity
+                onPress={() => setCountryOpen(false)}
+                hitSlop={10}
+              >
                 <Ionicons name="close" size={24} color={OB_COLORS.ink} />
               </TouchableOpacity>
             </View>
 
             <View style={[styles.inputBox, { height: 48, marginBottom: 8 }]}>
-              <Ionicons name="search" size={20} color={themeColor("#7B746A", "color")} />
+              <Ionicons name="search" size={20} color="#7B746A" />
               <TextInput
                 style={styles.input}
                 value={countryQuery}
                 onChangeText={setCountryQuery}
                 placeholder="Search country"
-                placeholderTextColor={themeColor("#9A9288", "placeholderTextColor")}
+                placeholderTextColor="#9A9288"
                 autoCorrect={false}
               />
             </View>
@@ -467,13 +555,20 @@ export default function OnboardingProfileScreen() {
                     <Text
                       style={[
                         styles.countryText,
-                        selected && { color: OB_COLORS.brown, fontWeight: "700" },
+                        selected && {
+                          color: OB_COLORS.brown,
+                          fontWeight: "700",
+                        },
                       ]}
                     >
                       {item}
                     </Text>
                     {selected ? (
-                      <Ionicons name="checkmark" size={20} color={OB_COLORS.brown} />
+                      <Ionicons
+                        name="checkmark"
+                        size={20}
+                        color={OB_COLORS.brown}
+                      />
                     ) : null}
                   </TouchableOpacity>
                 );
@@ -486,15 +581,23 @@ export default function OnboardingProfileScreen() {
   );
 }
 
-const styles = createAdaptiveStyles(StyleSheet.create({
+const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: OB_COLORS.bg,
   },
   scrollContent: {
     flexGrow: 1,
+    // Share remaining height between the form sections instead of letting
+    // one flex spacer create a large empty gap above the action buttons.
+    justifyContent: "space-between",
     paddingHorizontal: 24,
-    paddingBottom: 16,
+    paddingTop: 4,
+    paddingBottom: 10,
+  },
+  scrollContentCompact: {
+    paddingTop: 2,
+    paddingBottom: 6,
   },
 
   // header
@@ -502,6 +605,10 @@ const styles = createAdaptiveStyles(StyleSheet.create({
     height: 56,
     justifyContent: "center",
     marginTop: 4,
+  },
+  headerCompact: {
+    height: 48,
+    marginTop: 0,
   },
   backButton: {
     position: "absolute",
@@ -529,12 +636,20 @@ const styles = createAdaptiveStyles(StyleSheet.create({
     textAlign: "center",
     marginTop: 14,
   },
+  subtitleCompact: {
+    marginTop: 7,
+    fontSize: 13,
+  },
 
   // avatar
   avatarWrap: {
     alignItems: "center",
     marginTop: 14,
     marginBottom: 14,
+  },
+  avatarWrapCompact: {
+    marginTop: 7,
+    marginBottom: 7,
   },
   avatar: {
     width: 108,
@@ -548,6 +663,16 @@ const styles = createAdaptiveStyles(StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
+  avatarCompact: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+  },
+  avatarVeryCompact: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+  },
   avatarImage: {
     width: "100%",
     height: "100%",
@@ -559,16 +684,27 @@ const styles = createAdaptiveStyles(StyleSheet.create({
     color: OB_COLORS.brown,
     marginTop: 12,
   },
+  addPhotoTextCompact: {
+    marginTop: 6,
+    fontSize: 13,
+  },
 
   // fields
   fieldBlock: {
     marginTop: 8,
+  },
+  fieldBlockCompact: {
+    marginTop: 4,
   },
   label: {
     fontFamily: SERIF,
     fontSize: 13,
     color: OB_COLORS.muted,
     marginBottom: 6,
+  },
+  labelCompact: {
+    fontSize: 12,
+    marginBottom: 4,
   },
   inputBox: {
     height: 56,
@@ -580,6 +716,13 @@ const styles = createAdaptiveStyles(StyleSheet.create({
     borderWidth: 1,
     borderColor: FIELD_BORDER,
     borderRadius: 18,
+  },
+  inputBoxCompact: {
+    height: 50,
+    borderRadius: 16,
+  },
+  inputBoxVeryCompact: {
+    height: 46,
   },
   inputBoxError: {
     borderColor: ERROR_COLOR,
@@ -608,6 +751,9 @@ const styles = createAdaptiveStyles(StyleSheet.create({
     flexWrap: "wrap",
     gap: 10,
   },
+  chipsRowCompact: {
+    gap: 8,
+  },
   chip: {
     height: 46,
     paddingHorizontal: 18,
@@ -617,6 +763,10 @@ const styles = createAdaptiveStyles(StyleSheet.create({
     borderColor: FIELD_BORDER,
     alignItems: "center",
     justifyContent: "center",
+  },
+  chipCompact: {
+    height: 40,
+    paddingHorizontal: 14,
   },
   chipSelected: {
     backgroundColor: OB_COLORS.brownButton,
@@ -640,6 +790,14 @@ const styles = createAdaptiveStyles(StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  primaryButtonCompact: {
+    height: 52,
+    borderRadius: 26,
+  },
+  primaryButtonVeryCompact: {
+    height: 48,
+    borderRadius: 24,
+  },
   primaryButtonText: {
     fontFamily: SERIF,
     fontSize: 17,
@@ -649,6 +807,12 @@ const styles = createAdaptiveStyles(StyleSheet.create({
   skipButton: {
     alignItems: "center",
     paddingVertical: 18,
+  },
+  skipButtonCompact: {
+    paddingVertical: 7,
+  },
+  skipButtonVeryCompact: {
+    paddingVertical: 4,
   },
   skipText: {
     fontFamily: SERIF,
@@ -718,6 +882,6 @@ const styles = createAdaptiveStyles(StyleSheet.create({
     textAlign: "center",
     paddingVertical: 24,
   },
-}));
+});
 
 // Note: the default export above is the route; nothing else is exported.
