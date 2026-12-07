@@ -1,4 +1,8 @@
-import { useAppTheme, createAdaptiveStyles, resolveThemeColor as themeColor } from "../lib/theme";
+import {
+  useAppTheme,
+  createAdaptiveStyles,
+  resolveThemeColor as themeColor,
+} from "../lib/theme";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -18,8 +22,12 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
 import {
@@ -38,10 +46,16 @@ const USERNAME_REGEX = /^[a-zA-Z0-9._]{3,20}$/;
 export default function EditProfileScreen() {
   const appTheme = useAppTheme();
   const router = useRouter();
-  const [originalProfile, setOriginalProfile] = useState<UserProfile | null>(null);
+  const { height: windowHeight, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const availableHeight = windowHeight - insets.top - insets.bottom;
+  const compactLayout = availableHeight < 700 || fontScale > 1.08;
+  const veryCompactLayout = availableHeight < 630 || fontScale > 1.18;
+  const [originalProfile, setOriginalProfile] = useState<UserProfile | null>(
+    null,
+  );
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
-  const [phone, setPhone] = useState("");
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [level, setLevel] = useState<CollectorLevel>("Beginner");
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -60,7 +74,6 @@ export default function EditProfileScreen() {
         setOriginalProfile(saved);
         setFullName(saved.fullName || "");
         setUsername(saved.username || "");
-        setPhone(saved.phone || "");
         setCountry(saved.country || DEFAULT_COUNTRY);
         setLevel(saved.level || "Beginner");
         setPhotoUri(saved.photoUri || null);
@@ -152,11 +165,12 @@ export default function EditProfileScreen() {
       await saveProfile({
         fullName: cleanedName,
         username: cleanedUsername,
-        phone: phone.trim(),
+        phone: originalProfile?.phone,
         country,
         level,
         photoUri: savedPhoto,
-        createdAt: originalProfile?.createdAt || originalProfile?.updatedAt || now,
+        createdAt:
+          originalProfile?.createdAt || originalProfile?.updatedAt || now,
         updatedAt: now,
       });
       router.back();
@@ -191,17 +205,23 @@ export default function EditProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-      <StatusBar barStyle={appTheme.isDark ? "light-content" : "dark-content"} backgroundColor={appTheme.palette.background} />
+      <StatusBar
+        barStyle={appTheme.isDark ? "light-content" : "dark-content"}
+        backgroundColor={appTheme.palette.background}
+      />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            compactLayout && styles.scrollContentCompact,
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.header}>
+          <View style={[styles.header, compactLayout && styles.headerCompact]}>
             <TouchableOpacity
               style={styles.backButton}
               activeOpacity={0.75}
@@ -214,139 +234,258 @@ export default function EditProfileScreen() {
             <View style={styles.headerBalance} />
           </View>
 
-          <View style={styles.avatarSection}>
+          <View
+            style={[
+              styles.avatarSection,
+              compactLayout && styles.avatarSectionCompact,
+            ]}
+          >
             <TouchableOpacity
               activeOpacity={0.85}
               style={styles.avatarTouchable}
               onPress={() => setPhotoSheetOpen(true)}
               accessibilityLabel="Change profile photo"
             >
-              <View style={styles.avatarCircle}>
+              <View
+                style={[
+                  styles.avatarCircle,
+                  compactLayout && styles.avatarCircleCompact,
+                  veryCompactLayout && styles.avatarCircleVeryCompact,
+                ]}
+              >
                 {photoUri ? (
-                  <Image source={{ uri: photoUri }} style={styles.avatarImage} />
+                  <Image
+                    source={{ uri: photoUri }}
+                    style={styles.avatarImage}
+                  />
                 ) : (
                   <Text style={styles.avatarInitial}>{initial}</Text>
                 )}
               </View>
-              <View style={styles.cameraBadge}>
-                <Ionicons name="camera" size={15} color={themeColor("#241B13", "color")} />
+              <View
+                style={[
+                  styles.cameraBadge,
+                  compactLayout && styles.cameraBadgeCompact,
+                ]}
+              >
+                <Ionicons
+                  name="camera"
+                  size={15}
+                  color={themeColor("#241B13", "color")}
+                />
               </View>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setPhotoSheetOpen(true)} hitSlop={8}>
-              <Text style={styles.changePhotoText}>Change photo</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.fieldBlock}>
-            <Text style={styles.label}>Full name</Text>
-            <View style={[styles.inputBox, nameError && styles.inputError]}>
-              <Ionicons name="person-outline" size={19} color={OB_COLORS.muted} />
-              <TextInput
-                style={styles.input}
-                value={fullName}
-                onChangeText={(value) => {
-                  setFullName(value);
-                  if (nameError) setNameError(null);
-                }}
-                placeholder="Full name"
-                placeholderTextColor={themeColor("#928A80", "placeholderTextColor")}
-                autoCapitalize="words"
-                maxLength={50}
-                returnKeyType="next"
-              />
-            </View>
-            {nameError ? <Text style={styles.errorText}>{nameError}</Text> : null}
-          </View>
-
-          <View style={styles.fieldBlock}>
-            <Text style={styles.label}>Username</Text>
-            <View style={[styles.inputBox, usernameError && styles.inputError]}>
-              <Text style={styles.atSign}>@</Text>
-              <TextInput
-                style={styles.input}
-                value={username}
-                onChangeText={(value) => {
-                  setUsername(value.replace(/^@+/, ""));
-                  if (usernameError) setUsernameError(null);
-                }}
-                placeholder="username"
-                placeholderTextColor={themeColor("#928A80", "placeholderTextColor")}
-                autoCapitalize="none"
-                autoCorrect={false}
-                maxLength={20}
-                returnKeyType="next"
-              />
-            </View>
-            {usernameError ? <Text style={styles.errorText}>{usernameError}</Text> : null}
-          </View>
-
-          <View style={styles.fieldBlock}>
-            <Text style={styles.label}>Phone</Text>
-            <View style={styles.inputBox}>
-              <Ionicons name="call-outline" size={19} color={OB_COLORS.muted} />
-              <TextInput
-                style={styles.input}
-                value={phone}
-                onChangeText={setPhone}
-                placeholder="+91 Add phone number"
-                placeholderTextColor={themeColor("#928A80", "placeholderTextColor")}
-                keyboardType="phone-pad"
-                maxLength={24}
-              />
-            </View>
-          </View>
-
-          <View style={styles.fieldBlock}>
-            <Text style={styles.label}>Country</Text>
             <TouchableOpacity
-              style={styles.inputBox}
-              activeOpacity={0.8}
-              onPress={() => {
-                setCountryQuery("");
-                setCountryOpen(true);
-              }}
+              onPress={() => setPhotoSheetOpen(true)}
+              hitSlop={8}
             >
-              <Ionicons name="globe-outline" size={19} color={OB_COLORS.muted} />
-              <Text style={styles.selectValue}>{country}</Text>
-              <Ionicons name="chevron-down" size={18} color={OB_COLORS.muted} />
+              <Text
+                style={[
+                  styles.changePhotoText,
+                  compactLayout && styles.changePhotoTextCompact,
+                ]}
+              >
+                Change photo
+              </Text>
             </TouchableOpacity>
           </View>
 
-          <Text style={[styles.label, styles.levelLabel]}>Collector level</Text>
-          <View style={styles.levelRow}>
-            {LEVELS.map((item) => {
-              const selected = item === level;
-              return (
-                <TouchableOpacity
-                  key={item}
-                  activeOpacity={0.85}
-                  style={[styles.levelChip, selected && styles.levelChipSelected]}
-                  onPress={() => setLevel(item)}
-                >
-                  <Text style={[styles.levelChipText, selected && styles.levelChipTextSelected]}>
-                    {item}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+          <View style={styles.fieldsGroup}>
+            <View
+              style={[
+                styles.fieldBlock,
+                compactLayout && styles.fieldBlockCompact,
+              ]}
+            >
+              <Text
+                style={[styles.label, compactLayout && styles.labelCompact]}
+              >
+                Full name
+              </Text>
+              <View
+                style={[
+                  styles.inputBox,
+                  compactLayout && styles.inputBoxCompact,
+                  veryCompactLayout && styles.inputBoxVeryCompact,
+                  nameError && styles.inputError,
+                ]}
+              >
+                <Ionicons
+                  name="person-outline"
+                  size={19}
+                  color={OB_COLORS.muted}
+                />
+                <TextInput
+                  style={styles.input}
+                  value={fullName}
+                  onChangeText={(value) => {
+                    setFullName(value);
+                    if (nameError) setNameError(null);
+                  }}
+                  placeholder="Full name"
+                  placeholderTextColor={themeColor(
+                    "#928A80",
+                    "placeholderTextColor",
+                  )}
+                  autoCapitalize="words"
+                  maxLength={50}
+                  returnKeyType="next"
+                />
+              </View>
+              {nameError ? (
+                <Text style={styles.errorText}>{nameError}</Text>
+              ) : null}
+            </View>
+
+            <View
+              style={[
+                styles.fieldBlock,
+                compactLayout && styles.fieldBlockCompact,
+              ]}
+            >
+              <Text
+                style={[styles.label, compactLayout && styles.labelCompact]}
+              >
+                Username
+              </Text>
+              <View
+                style={[
+                  styles.inputBox,
+                  compactLayout && styles.inputBoxCompact,
+                  veryCompactLayout && styles.inputBoxVeryCompact,
+                  usernameError && styles.inputError,
+                ]}
+              >
+                <Text style={styles.atSign}>@</Text>
+                <TextInput
+                  style={styles.input}
+                  value={username}
+                  onChangeText={(value) => {
+                    setUsername(value.replace(/^@+/, ""));
+                    if (usernameError) setUsernameError(null);
+                  }}
+                  placeholder="username"
+                  placeholderTextColor={themeColor(
+                    "#928A80",
+                    "placeholderTextColor",
+                  )}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={20}
+                  returnKeyType="next"
+                />
+              </View>
+              {usernameError ? (
+                <Text style={styles.errorText}>{usernameError}</Text>
+              ) : null}
+            </View>
+
+            <View
+              style={[
+                styles.fieldBlock,
+                compactLayout && styles.fieldBlockCompact,
+              ]}
+            >
+              <Text
+                style={[styles.label, compactLayout && styles.labelCompact]}
+              >
+                Country
+              </Text>
+              <TouchableOpacity
+                style={[
+                  styles.inputBox,
+                  compactLayout && styles.inputBoxCompact,
+                  veryCompactLayout && styles.inputBoxVeryCompact,
+                ]}
+                activeOpacity={0.8}
+                onPress={() => {
+                  setCountryQuery("");
+                  setCountryOpen(true);
+                }}
+              >
+                <Ionicons
+                  name="globe-outline"
+                  size={19}
+                  color={OB_COLORS.muted}
+                />
+                <Text style={styles.selectValue}>{country}</Text>
+                <Ionicons
+                  name="chevron-down"
+                  size={18}
+                  color={OB_COLORS.muted}
+                />
+              </TouchableOpacity>
+            </View>
           </View>
 
-          <TouchableOpacity
-            style={[styles.saveButton, saving && styles.disabledButton]}
-            activeOpacity={0.85}
-            onPress={handleSave}
-            disabled={saving}
-          >
-            <Text style={styles.saveButtonText}>{saving ? "Saving…" : "Save changes"}</Text>
-          </TouchableOpacity>
+          <View style={styles.levelGroup}>
+            <Text
+              style={[
+                styles.label,
+                styles.levelLabel,
+                compactLayout && styles.levelLabelCompact,
+              ]}
+            >
+              Collector level
+            </Text>
+            <View
+              style={[styles.levelRow, compactLayout && styles.levelRowCompact]}
+            >
+              {LEVELS.map((item) => {
+                const selected = item === level;
+                return (
+                  <TouchableOpacity
+                    key={item}
+                    activeOpacity={0.85}
+                    style={[
+                      styles.levelChip,
+                      compactLayout && styles.levelChipCompact,
+                      selected && styles.levelChipSelected,
+                    ]}
+                    onPress={() => setLevel(item)}
+                  >
+                    <Text
+                      style={[
+                        styles.levelChipText,
+                        selected && styles.levelChipTextSelected,
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
 
-          <TouchableOpacity
-            style={styles.deleteButton}
-            activeOpacity={0.8}
-            onPress={confirmDeleteProfile}
-          >
-            <Text style={styles.deleteButtonText}>Delete account</Text>
-          </TouchableOpacity>
+          <View style={styles.actionsGroup}>
+            <TouchableOpacity
+              style={[
+                styles.saveButton,
+                compactLayout && styles.saveButtonCompact,
+                veryCompactLayout && styles.saveButtonVeryCompact,
+                saving && styles.disabledButton,
+              ]}
+              activeOpacity={0.85}
+              onPress={handleSave}
+              disabled={saving}
+            >
+              <Text style={styles.saveButtonText}>
+                {saving ? "Saving…" : "Save changes"}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.deleteButton,
+                compactLayout && styles.deleteButtonCompact,
+              ]}
+              activeOpacity={0.8}
+              onPress={confirmDeleteProfile}
+            >
+              <Text style={styles.deleteButtonText}>Delete account</Text>
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -356,15 +495,32 @@ export default function EditProfileScreen() {
         animationType={appTheme.settings.reduceMotion ? "none" : "fade"}
         onRequestClose={() => setPhotoSheetOpen(false)}
       >
-        <Pressable style={styles.backdrop} onPress={() => setPhotoSheetOpen(false)}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setPhotoSheetOpen(false)}
+        >
           <Pressable style={styles.photoSheet} onPress={() => {}}>
             <Text style={styles.sheetTitle}>Profile photo</Text>
-            <TouchableOpacity style={styles.sheetOption} onPress={() => pickPhoto("camera")}>
-              <Ionicons name="camera-outline" size={21} color={OB_COLORS.brown} />
+            <TouchableOpacity
+              style={styles.sheetOption}
+              onPress={() => pickPhoto("camera")}
+            >
+              <Ionicons
+                name="camera-outline"
+                size={21}
+                color={OB_COLORS.brown}
+              />
               <Text style={styles.sheetOptionText}>Take a photo</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.sheetOption} onPress={() => pickPhoto("gallery")}>
-              <Ionicons name="image-outline" size={21} color={OB_COLORS.brown} />
+            <TouchableOpacity
+              style={styles.sheetOption}
+              onPress={() => pickPhoto("gallery")}
+            >
+              <Ionicons
+                name="image-outline"
+                size={21}
+                color={OB_COLORS.brown}
+              />
               <Text style={styles.sheetOptionText}>Choose from gallery</Text>
             </TouchableOpacity>
           </Pressable>
@@ -377,11 +533,17 @@ export default function EditProfileScreen() {
         animationType={appTheme.settings.reduceMotion ? "none" : "slide"}
         onRequestClose={() => setCountryOpen(false)}
       >
-        <Pressable style={styles.backdrop} onPress={() => setCountryOpen(false)}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setCountryOpen(false)}
+        >
           <Pressable style={styles.countrySheet} onPress={() => {}}>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Select country</Text>
-              <TouchableOpacity onPress={() => setCountryOpen(false)} hitSlop={10}>
+              <TouchableOpacity
+                onPress={() => setCountryOpen(false)}
+                hitSlop={10}
+              >
                 <Ionicons name="close" size={23} color={OB_COLORS.ink} />
               </TouchableOpacity>
             </View>
@@ -392,7 +554,10 @@ export default function EditProfileScreen() {
                 onChangeText={setCountryQuery}
                 style={styles.input}
                 placeholder="Search country"
-                placeholderTextColor={themeColor("#928A80", "placeholderTextColor")}
+                placeholderTextColor={themeColor(
+                  "#928A80",
+                  "placeholderTextColor",
+                )}
                 autoCorrect={false}
               />
             </View>
@@ -411,11 +576,17 @@ export default function EditProfileScreen() {
                 >
                   <Text style={styles.countryText}>{item}</Text>
                   {item === country ? (
-                    <Ionicons name="checkmark" size={19} color={OB_COLORS.brown} />
+                    <Ionicons
+                      name="checkmark"
+                      size={19}
+                      color={OB_COLORS.brown}
+                    />
                   ) : null}
                 </TouchableOpacity>
               )}
-              ListEmptyComponent={<Text style={styles.emptyText}>No matching country</Text>}
+              ListEmptyComponent={
+                <Text style={styles.emptyText}>No matching country</Text>
+              }
             />
           </Pressable>
         </Pressable>
@@ -424,112 +595,236 @@ export default function EditProfileScreen() {
   );
 }
 
-const styles = createAdaptiveStyles(StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: OB_COLORS.bg },
-  flex: { flex: 1 },
-  scrollContent: { paddingHorizontal: 22, paddingBottom: 22 },
-  header: {
-    height: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: OB_COLORS.card,
-    borderWidth: 1,
-    borderColor: OB_COLORS.cardBorder,
-  },
-  headerTitle: { fontFamily: SERIF, color: OB_COLORS.ink, fontSize: 18, fontWeight: "700" },
-  headerBalance: { width: 40 },
-  avatarSection: { alignItems: "center", marginTop: 18, marginBottom: 18 },
-  avatarTouchable: { position: "relative" },
-  avatarCircle: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    borderWidth: 2,
-    borderColor: OB_COLORS.brown,
-    backgroundColor: "#D7DFDC",
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  avatarImage: { width: "100%", height: "100%", borderRadius: 52 },
-  avatarInitial: { fontFamily: SERIF, fontSize: 48, color: OB_COLORS.brown },
-  cameraBadge: {
-    position: "absolute",
-    right: -2,
-    bottom: 0,
-    width: 31,
-    height: 31,
-    borderRadius: 16,
-    backgroundColor: OB_COLORS.brownButton,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: OB_COLORS.bg,
-  },
-  changePhotoText: { fontFamily: SERIF, fontSize: 14, fontWeight: "700", color: OB_COLORS.brown, marginTop: 10 },
-  fieldBlock: { marginTop: 9 },
-  label: { fontFamily: SERIF, fontSize: 13, color: OB_COLORS.muted, marginBottom: 5 },
-  inputBox: {
-    minHeight: 50,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    backgroundColor: OB_COLORS.card,
-    borderWidth: 1,
-    borderColor: OB_COLORS.cardBorder,
-    borderRadius: 16,
-  },
-  input: { flex: 1, fontFamily: SERIF, fontSize: 15, color: OB_COLORS.ink, paddingVertical: 0 },
-  atSign: { fontFamily: SERIF, color: OB_COLORS.muted, fontSize: 16 },
-  inputError: { borderColor: "#B3402A" },
-  errorText: { fontFamily: SERIF, color: "#B3402A", fontSize: 11, marginTop: 4 },
-  selectValue: { flex: 1, fontFamily: SERIF, fontSize: 15, color: OB_COLORS.ink },
-  levelLabel: { marginTop: 22, marginBottom: 8 },
-  levelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  levelChip: {
-    flex: 1,
-    minHeight: 42,
-    paddingHorizontal: 7,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: OB_COLORS.cardBorder,
-    backgroundColor: OB_COLORS.card,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  levelChipSelected: { backgroundColor: OB_COLORS.brownButton, borderColor: OB_COLORS.brownButton },
-  levelChipText: { fontFamily: SERIF, color: OB_COLORS.ink, fontSize: 13, fontWeight: "700" },
-  levelChipTextSelected: { color: "#FFFFFF" },
-  saveButton: {
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: OB_COLORS.brownButton,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 25,
-  },
-  disabledButton: { opacity: 0.65 },
-  saveButtonText: { fontFamily: SERIF, color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
-  deleteButton: { alignItems: "center", paddingVertical: 15 },
-  deleteButtonText: { fontFamily: SERIF, color: "#B3402A", fontSize: 14, fontWeight: "700" },
-  backdrop: { flex: 1, backgroundColor: "rgba(34,32,28,0.45)", justifyContent: "flex-end" },
-  photoSheet: { backgroundColor: OB_COLORS.bg, borderTopLeftRadius: 25, borderTopRightRadius: 25, paddingHorizontal: 22, paddingTop: 20, paddingBottom: 30 },
-  sheetTitle: { fontFamily: SERIF, color: OB_COLORS.ink, fontSize: 18, fontWeight: "700", marginBottom: 12 },
-  sheetOption: { minHeight: 50, flexDirection: "row", alignItems: "center", gap: 14 },
-  sheetOptionText: { fontFamily: SERIF, color: OB_COLORS.ink, fontSize: 15 },
-  countrySheet: { height: "76%", backgroundColor: OB_COLORS.bg, borderTopLeftRadius: 25, borderTopRightRadius: 25, paddingHorizontal: 22, paddingTop: 19, paddingBottom: 18 },
-  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  countrySearch: { minHeight: 46, marginBottom: 10 },
-  countryRow: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: OB_COLORS.cardBorder },
-  countryText: { fontFamily: SERIF, color: OB_COLORS.ink, fontSize: 15 },
-  emptyText: { fontFamily: SERIF, color: OB_COLORS.muted, textAlign: "center", paddingVertical: 24 },
-}));
+const styles = createAdaptiveStyles(
+  StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: OB_COLORS.bg },
+    flex: { flex: 1 },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: "space-between",
+      paddingHorizontal: 22,
+      paddingTop: 5,
+      paddingBottom: 10,
+    },
+    scrollContentCompact: { paddingTop: 3, paddingBottom: 7 },
+    fieldsGroup: { gap: 0 },
+    levelGroup: { marginTop: 0 },
+    actionsGroup: { marginTop: 0 },
+    header: {
+      height: 54,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    headerCompact: { height: 48 },
+    backButton: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: OB_COLORS.card,
+      borderWidth: 1,
+      borderColor: OB_COLORS.cardBorder,
+    },
+    headerTitle: {
+      fontFamily: SERIF,
+      color: OB_COLORS.ink,
+      fontSize: 18,
+      fontWeight: "700",
+    },
+    headerBalance: { width: 40 },
+    avatarSection: { alignItems: "center", marginTop: 14, marginBottom: 14 },
+    avatarSectionCompact: { marginTop: 8, marginBottom: 8 },
+    avatarTouchable: { position: "relative" },
+    avatarCircle: {
+      width: 116,
+      height: 116,
+      borderRadius: 58,
+      borderWidth: 2,
+      borderColor: OB_COLORS.brown,
+      backgroundColor: "#D7DFDC",
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+    },
+    avatarCircleCompact: { width: 98, height: 98, borderRadius: 49 },
+    avatarCircleVeryCompact: { width: 86, height: 86, borderRadius: 43 },
+    avatarImage: { width: "100%", height: "100%", borderRadius: 54 },
+    avatarInitial: { fontFamily: SERIF, fontSize: 48, color: OB_COLORS.brown },
+    cameraBadge: {
+      position: "absolute",
+      right: -2,
+      bottom: 0,
+      width: 31,
+      height: 31,
+      borderRadius: 16,
+      backgroundColor: OB_COLORS.brownButton,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 2,
+      borderColor: OB_COLORS.bg,
+    },
+    cameraBadgeCompact: { width: 27, height: 27, borderRadius: 14 },
+    changePhotoText: {
+      fontFamily: SERIF,
+      fontSize: 15,
+      fontWeight: "700",
+      color: OB_COLORS.brown,
+      marginTop: 8,
+    },
+    changePhotoTextCompact: { fontSize: 13, marginTop: 5 },
+    fieldBlock: { marginTop: 10 },
+    fieldBlockCompact: { marginTop: 7 },
+    label: {
+      fontFamily: SERIF,
+      fontSize: 14,
+      color: OB_COLORS.muted,
+      marginBottom: 6,
+    },
+    labelCompact: { fontSize: 13, marginBottom: 4 },
+    inputBox: {
+      minHeight: 56,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingHorizontal: 14,
+      backgroundColor: OB_COLORS.card,
+      borderWidth: 1,
+      borderColor: OB_COLORS.cardBorder,
+      borderRadius: 16,
+    },
+    inputBoxCompact: { minHeight: 50, borderRadius: 14, paddingHorizontal: 12 },
+    inputBoxVeryCompact: { minHeight: 44 },
+    input: {
+      flex: 1,
+      fontFamily: SERIF,
+      fontSize: 15,
+      color: OB_COLORS.ink,
+      paddingVertical: 0,
+    },
+    atSign: { fontFamily: SERIF, color: OB_COLORS.muted, fontSize: 16 },
+    inputError: { borderColor: "#B3402A" },
+    errorText: {
+      fontFamily: SERIF,
+      color: "#B3402A",
+      fontSize: 11,
+      marginTop: 4,
+    },
+    selectValue: {
+      flex: 1,
+      fontFamily: SERIF,
+      fontSize: 15,
+      color: OB_COLORS.ink,
+    },
+    levelLabel: { marginTop: 20, marginBottom: 8 },
+    levelLabelCompact: { marginTop: 14, marginBottom: 6 },
+    levelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    levelRowCompact: { gap: 7 },
+    levelChip: {
+      flex: 1,
+      minHeight: 46,
+      paddingHorizontal: 7,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: OB_COLORS.cardBorder,
+      backgroundColor: OB_COLORS.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    levelChipCompact: { minHeight: 42 },
+    levelChipSelected: {
+      backgroundColor: OB_COLORS.brownButton,
+      borderColor: OB_COLORS.brownButton,
+    },
+    levelChipText: {
+      fontFamily: SERIF,
+      color: OB_COLORS.ink,
+      fontSize: 13,
+      fontWeight: "700",
+    },
+    levelChipTextSelected: { color: "#FFFFFF" },
+    saveButton: {
+      height: 60,
+      borderRadius: 30,
+      backgroundColor: OB_COLORS.brownButton,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 14,
+    },
+    saveButtonCompact: { height: 54, borderRadius: 27, marginTop: 9 },
+    saveButtonVeryCompact: { height: 48, borderRadius: 24 },
+    disabledButton: { opacity: 0.65 },
+    saveButtonText: {
+      fontFamily: SERIF,
+      color: "#FFFFFF",
+      fontSize: 16,
+      fontWeight: "700",
+    },
+    deleteButton: { alignItems: "center", paddingVertical: 9 },
+    deleteButtonCompact: { paddingVertical: 6 },
+    deleteButtonText: {
+      fontFamily: SERIF,
+      color: "#B3402A",
+      fontSize: 14,
+      fontWeight: "700",
+    },
+    backdrop: {
+      flex: 1,
+      backgroundColor: "rgba(34,32,28,0.45)",
+      justifyContent: "flex-end",
+    },
+    photoSheet: {
+      backgroundColor: OB_COLORS.bg,
+      borderTopLeftRadius: 25,
+      borderTopRightRadius: 25,
+      paddingHorizontal: 22,
+      paddingTop: 20,
+      paddingBottom: 30,
+    },
+    sheetTitle: {
+      fontFamily: SERIF,
+      color: OB_COLORS.ink,
+      fontSize: 18,
+      fontWeight: "700",
+      marginBottom: 12,
+    },
+    sheetOption: {
+      minHeight: 50,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+    },
+    sheetOptionText: { fontFamily: SERIF, color: OB_COLORS.ink, fontSize: 15 },
+    countrySheet: {
+      height: "76%",
+      backgroundColor: OB_COLORS.bg,
+      borderTopLeftRadius: 25,
+      borderTopRightRadius: 25,
+      paddingHorizontal: 22,
+      paddingTop: 19,
+      paddingBottom: 18,
+    },
+    sheetHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    countrySearch: { minHeight: 46, marginBottom: 10 },
+    countryRow: {
+      minHeight: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: OB_COLORS.cardBorder,
+    },
+    countryText: { fontFamily: SERIF, color: OB_COLORS.ink, fontSize: 15 },
+    emptyText: {
+      fontFamily: SERIF,
+      color: OB_COLORS.muted,
+      textAlign: "center",
+      paddingVertical: 24,
+    },
+  }),
+);
