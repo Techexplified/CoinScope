@@ -878,7 +878,8 @@ function CoinShareSheet({
   if (!analysis) return null;
 
   const valueRange = `${formatMoney(analysis.currencySymbol, analysis.estimatedValueLow)} – ${formatMoney(analysis.currencySymbol, analysis.estimatedValueHigh)}`;
-  const summary = `${analysis.name} · ${analysis.country} · ${analysis.year}\nEstimated value: ${valueRange}\nCondition: ${analysis.condition}\nMaterial: ${analysis.material}`;
+  // Keep every sharing destination identical to the text copied by
+  // "Copy coin summary" so no destination receives a shortened summary.
   const fullReport = buildCoinSummaryTable(analysis);
 
   const shareText = async (message: string, title: string) => {
@@ -892,7 +893,7 @@ function CoinShareSheet({
 
   const copyCoinSummary = async () => {
     try {
-      await Clipboard.setStringAsync(buildCoinSummaryTable(analysis));
+      await Clipboard.setStringAsync(fullReport);
       onClose();
       Alert.alert(
         "Coin details copied",
@@ -935,14 +936,14 @@ function CoinShareSheet({
   const openMessages = () => {
     const separator = Platform.OS === "ios" ? "&" : "?";
     void openExternalApp(
-      `sms:${separator}body=${encodeURIComponent(summary)}`,
+      `sms:${separator}body=${encodeURIComponent(fullReport)}`,
       "Messages",
     );
   };
 
   const openEmail = () => {
     const subject = encodeURIComponent(`Coin details: ${analysis.name}`);
-    const body = encodeURIComponent(summary);
+    const body = encodeURIComponent(fullReport);
     void openExternalApp(`mailto:?subject=${subject}&body=${body}`, "Email");
   };
 
@@ -962,7 +963,7 @@ function CoinShareSheet({
     {
       label: "More",
       icon: "ellipsis-vertical",
-      onPress: () => void shareText(summary, `Share ${analysis.name}`),
+      onPress: () => void shareText(fullReport, `Share ${analysis.name}`),
     },
   ];
 
