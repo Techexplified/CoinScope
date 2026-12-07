@@ -979,12 +979,6 @@ function CoinShareSheet({
       onPress: () => void copyCoinSummary(),
     },
     {
-      title: "Share coin card",
-      subtitle: "Coin name, condition and estimated value",
-      icon: "image-outline",
-      onPress: () => void shareText(summary, `Coin card: ${analysis.name}`),
-    },
-    {
       title: "Share PDF report",
       subtitle: "View and share a formatted PDF report",
       icon: "download-outline",
