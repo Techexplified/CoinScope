@@ -22,34 +22,54 @@ const PLAY_STORE_WEB_URL = `https://play.google.com/store/apps/details?id=${ANDR
 
 const FAQ_ITEMS = [
   {
-    question: "Why scan both sides?",
+    question: "How do I identify a coin?",
     answer:
-      "The year and mint are often on one side and the design on the other. The back is optional.",
+      "On the Home screen, tap Start scan and take a clear photo of the coin, or choose an image from your gallery. CoinScope analyzes the image and suggests the coin's identity, specifications, estimated value, rarity and history.",
   },
   {
-    question: "How is a coin identified?",
+    question: "Do I need to scan both sides of a coin?",
     answer:
-      "CoinScope analyses the coin photos with AI and uses visible details such as the design, country, denomination and year to suggest a match. Clear, well-lit photos help improve the result.",
+      "Scanning both sides is recommended because the year, mint mark or other identifying details may appear on either side. The back is optional. When you provide both photos, CoinScope keeps both with the scan so you can view either side later.",
   },
   {
-    question: "Are the values exact?",
+    question: "How accurate are coin identification and estimated values?",
     answer:
-      "No. Values are estimates for guidance, not guaranteed prices. A coin's actual value can vary with its condition, rarity, demand and the market.",
+      "Coin identification and values are AI-generated estimates, not guaranteed appraisals or sale prices. A coin's actual value can vary with authenticity, condition, rarity, demand and current market conditions. Use the estimate as a guide.",
   },
   {
-    question: "Move my collection to a new phone",
+    question: "How do I save a coin to My Collection?",
     answer:
-      "Your collection is currently stored on this device. CoinScope does not yet offer cloud sync or a direct phone-to-phone transfer, so your collection may not move automatically to a new device.",
+      "After scanning, open the Coin Details screen and tap Save to Collection. Your saved coin will appear in the Collection tab, where you can open its details again later.",
   },
   {
-    question: "Where are my downloads?",
+    question: "How can I mark a coin as a favorite?",
     answer:
-      "Open your profile menu and tap Downloads to see reports saved from CoinScope. Removing an entry from that list does not remove the file saved in your phone's storage.",
+      "Tap the heart icon on the Coin Details screen or on a coin card in your collection. To see only your favorite coins, open Collection and select the Favorites filter.",
   },
   {
-    question: "How do I switch to dark mode?",
+    question: "Where can I find my previous scans?",
     answer:
-      "Open your profile menu, choose Appearance, and select Dark. You can also choose Light or System.",
+      "On the Home screen, scroll to Recent Scans. Tap any item to reopen its saved coin details. Coins that you want to keep in your personal collection can also be saved to My Collection.",
+  },
+  {
+    question: "How do I download or share a coin report?",
+    answer:
+      "Open Coin Details, tap the Share icon and choose Share PDF Report. The report screen lets you download the PDF to your phone or share it with another app. You can find saved report entries in your profile menu under Downloads.",
+  },
+  {
+    question: "How do I move my collection to a new phone?",
+    answer:
+      "On your current phone, open your profile menu, choose Export & Import, and export your collection as CSV, Excel or PDF. Transfer the CoinScope export file to your new phone, open Export & Import there, choose Import and select that file. CoinScope accepts its own exported reports in PDF, CSV or XLSX format.",
+  },
+  {
+    question: "Where are my downloads, and what does Clear all do?",
+    answer:
+      "Open your profile menu and tap Downloads to view your saved report and export entries. Clear all removes the entries from CoinScope's Downloads list only; it does not delete the original files from your phone's storage.",
+  },
+  {
+    question: "How do I change the theme or reduce motion?",
+    answer:
+      "Open your profile menu, choose Appearance, and select Light, Dark or System. In the Display section, you can also enable Auto dark mode at night or turn on Reduce motion to limit animations throughout the app.",
   },
 ];
 
@@ -100,7 +120,9 @@ export default function HelpFeedbackScreen() {
         >
           <Ionicons name="chevron-back" size={23} color={palette.text} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: palette.text }]}>Help &amp; feedback</Text>
+        <Text style={[styles.headerTitle, { color: palette.text }]}>
+          Help &amp; feedback
+        </Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -143,7 +165,10 @@ export default function HelpFeedbackScreen() {
 
                 {!isLast ? (
                   <View
-                    style={[styles.questionDivider, { backgroundColor: palette.divider }]}
+                    style={[
+                      styles.questionDivider,
+                      { backgroundColor: palette.divider },
+                    ]}
                   />
                 ) : null}
               </View>
@@ -152,7 +177,9 @@ export default function HelpFeedbackScreen() {
         </View>
 
         <View style={styles.feedbackSection}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>Feedback</Text>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>
+            Feedback
+          </Text>
           <View
             style={[
               styles.ratingCard,
@@ -220,7 +247,8 @@ export default function HelpFeedbackScreen() {
               Thanks for your feedback!
             </Text>
             <Text style={[styles.dialogMessage, { color: palette.muted }]}>
-              You selected {selectedRating} out of 5 stars. Would you like to rate CoinScope on Google Play?
+              You selected {selectedRating} out of 5 stars. Would you like to
+              rate CoinScope on Google Play?
             </Text>
             <View style={styles.dialogActions}>
               <Pressable
@@ -228,16 +256,30 @@ export default function HelpFeedbackScreen() {
                 style={[
                   styles.dialogButton,
                   styles.laterButton,
-                  { borderColor: palette.border, backgroundColor: palette.tile },
+                  {
+                    borderColor: palette.border,
+                    backgroundColor: palette.tile,
+                  },
                 ]}
               >
-                <Text style={[styles.dialogButtonText, { color: palette.text }]}>Maybe later</Text>
+                <Text
+                  style={[styles.dialogButtonText, { color: palette.text }]}
+                >
+                  Maybe later
+                </Text>
               </Pressable>
               <Pressable
                 onPress={() => void openPlayStore()}
-                style={[styles.dialogButton, { backgroundColor: palette.accent }]}
+                style={[
+                  styles.dialogButton,
+                  { backgroundColor: palette.accent },
+                ]}
               >
-                <Text style={[styles.dialogButtonText, { color: palette.white }]}>Rate now</Text>
+                <Text
+                  style={[styles.dialogButtonText, { color: palette.white }]}
+                >
+                  Rate now
+                </Text>
               </Pressable>
             </View>
           </View>
