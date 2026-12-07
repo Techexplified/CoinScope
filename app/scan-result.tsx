@@ -962,7 +962,7 @@ function CoinShareSheet({
     icon: keyof typeof Ionicons.glyphMap;
     onPress: () => void;
   }[] = [
-    { label: "Messages", icon: "call-outline", onPress: openMessages },
+    { label: "Messages", icon: "chatbubble-outline", onPress: openMessages },
     { label: "Email", icon: "mail-outline", onPress: openEmail },
     {
       label: "Drive",
