@@ -143,17 +143,24 @@ export default function ScanResult() {
         setState({ phase: "ready", analysis });
 
         try {
+          // Store both sides in the app's permanent Documents directory.
+          // Keep the back image optional for scans that only have a front photo.
           const permanentImage = await saveImagePermanently(img.uri);
+          const permanentBackImage = img.backUri
+            ? await saveImagePermanently(img.backUri)
+            : null;
 
           const saved = await saveScanRecord({
             imageUri: permanentImage,
+            backImageUri: permanentBackImage,
             analysis,
           });
           const recordToUse = saved || {
             id: Date.now().toString(),
-            imageUri: img.uri,
+            imageUri: permanentImage,
+            backImageUri: permanentBackImage,
             analysis,
-            createdAt: new Date().toISOString(),
+            scannedAt: Date.now(),
           };
           setCurrentRecord(recordToUse);
           await checkCollectionAndFavoriteStatus(recordToUse);
@@ -186,6 +193,9 @@ export default function ScanResult() {
             uri: record.imageUri,
             base64: null,
             mimeType: "image/jpeg",
+            backUri: record.backImageUri ?? null,
+            backBase64: null,
+            backMimeType: record.backImageUri ? "image/jpeg" : null,
           });
           // Reopening a scan should not prefill a personal user rating.
           setSelectedStars(null);

@@ -1,21 +1,20 @@
 import { Directory, File, Paths } from "expo-file-system";
 
 export async function saveImagePermanently(sourceUri: string): Promise<string> {
-  // Create coin-images directory inside the app's Documents folder
+  // Both sides may be saved back-to-back, so make directory creation idempotent
+  // and each destination filename unique.
   const imagesDir = new Directory(Paths.document, "coin-images");
+  imagesDir.create({ intermediates: true, idempotent: true });
 
-  if (!imagesDir.exists) {
-    imagesDir.create({ intermediates: true });
-  }
-
-  // Create destination file
-  const destination = new File(imagesDir, `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`);
-
-  // Copy the picked image to permanent storage
+  const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+  const destination = new File(imagesDir, uniqueName);
   const source = new File(sourceUri);
 
   source.copy(destination);
 
-  // Return the permanent URI
+  if (!destination.exists) {
+    throw new Error("The coin photo could not be saved permanently.");
+  }
+
   return destination.uri;
 }

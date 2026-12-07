@@ -1,20 +1,18 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CoinAnalysis } from "./openrouter";
-import * as FileSystem from "expo-file-system/legacy";
+import * as FileSystem from "expo-file-system";
 
 const STORAGE_KEY = "coinscope:scan_history";
 const MAX_HISTORY_ITEMS = 50;
-const TOTAL_SCAN_COUNT_KEY = "coinscope:total_scan_count";
 
 export type ScanRecord = {
   id: string;
+  /** Permanently stored front-side coin photo. */
   imageUri: string;
+  /** Permanently stored reverse-side photo, when the user captured both sides. */
+  backImageUri?: string | null;
   analysis: CoinAnalysis;
   scannedAt: number; // epoch ms
-  /** Optional images included by newer export/import backups. */
-  imageMimeType?: string;
-  backImageUri?: string;
-  backImageMimeType?: string;
 };
 
 function makeId() {
@@ -42,31 +40,21 @@ export async function getScanRecordById(
 
 export async function saveScanRecord(input: {
   imageUri: string;
-  analysis: CoinAnalysis;
-  imageMimeType?: string;
   backImageUri?: string | null;
-  backImageMimeType?: string | null;
+  analysis: CoinAnalysis;
 }): Promise<ScanRecord> {
   const record: ScanRecord = {
     id: makeId(),
     imageUri: input.imageUri,
+    backImageUri: input.backImageUri ?? null,
     analysis: input.analysis,
     scannedAt: Date.now(),
-    imageMimeType: input.imageMimeType ?? "image/jpeg",
-    backImageUri: input.backImageUri ?? undefined,
-    backImageMimeType: input.backImageMimeType ?? undefined,
   };
 
   const existing = await getScanHistory();
   const updated = [record, ...existing].slice(0, MAX_HISTORY_ITEMS);
 
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-
-  // Keep a lifetime counter separately because the visible scan history is capped.
-  const storedTotal = await AsyncStorage.getItem(TOTAL_SCAN_COUNT_KEY);
-  const parsedTotal = storedTotal ? Number.parseInt(storedTotal, 10) : NaN;
-  const total = Number.isFinite(parsedTotal) ? Math.max(parsedTotal, existing.length) : existing.length;
-  await AsyncStorage.setItem(TOTAL_SCAN_COUNT_KEY, String(total + 1));
   return record;
 }
 
@@ -75,9 +63,33 @@ export async function deleteScanRecord(id: string): Promise<void> {
 
   const record = existing.find((r) => r.id === id);
 
-  // Newer records may contain both front and back photographs.
-  for (const imageUri of [record?.imageUri, record?.backImageUri]) {
-    if (!imageUri) continue;
+  // A collection entry can reference the same permanent files as scan history.
+  // Keep those photos while the coin is still saved in the Collection.
+  const collectionImageUris = new Set<string>();
+  try {
+    const collectionRaw = await AsyncStorage.getItem("@coin_scope_collection");
+    const collectionRecords = collectionRaw ? JSON.parse(collectionRaw) : [];
+    if (Array.isArray(collectionRecords)) {
+      for (const collectionRecord of collectionRecords) {
+        if (typeof collectionRecord?.imageUri === "string") {
+          collectionImageUris.add(collectionRecord.imageUri);
+        }
+        if (typeof collectionRecord?.backImageUri === "string") {
+          collectionImageUris.add(collectionRecord.backImageUri);
+        }
+      }
+    }
+  } catch {
+    // A malformed collection cache should not block deletion of scan metadata.
+  }
+
+  // Remove both saved sides when no collection entry still references them.
+  const imageUris = Array.from(
+    new Set([record?.imageUri, record?.backImageUri].filter(Boolean)),
+  ) as string[];
+
+  for (const imageUri of imageUris) {
+    if (collectionImageUris.has(imageUri)) continue;
     try {
       const info = await FileSystem.getInfoAsync(imageUri);
       if (info.exists) await FileSystem.deleteAsync(imageUri);
@@ -91,22 +103,4 @@ export async function deleteScanRecord(id: string): Promise<void> {
 
 export async function clearScanHistory(): Promise<void> {
   await AsyncStorage.removeItem(STORAGE_KEY);
-}
-
-
-/** Returns the lifetime number of successful coin scans. Older installs are
- * initialized from the scan records that are still available locally. */
-export async function getTotalScanCount(): Promise<number> {
-  try {
-    const stored = await AsyncStorage.getItem(TOTAL_SCAN_COUNT_KEY);
-    if (stored !== null) {
-      const parsed = Number.parseInt(stored, 10);
-      if (Number.isFinite(parsed) && parsed >= 0) return parsed;
-    }
-    const existing = await getScanHistory();
-    await AsyncStorage.setItem(TOTAL_SCAN_COUNT_KEY, String(existing.length));
-    return existing.length;
-  } catch {
-    return (await getScanHistory()).length;
-  }
 }

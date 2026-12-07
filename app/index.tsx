@@ -517,7 +517,7 @@ export default function Index() {
                             { color: palette.accent },
                           ]}
                         >
-                          {record.analysis.rarity === "Common"
+                          {record.backImageUri
                             ? "2 sides"
                             : record.analysis.rarity}
                         </Text>
